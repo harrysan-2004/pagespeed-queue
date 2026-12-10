@@ -27,3 +27,7 @@ python3 psi_analyze.py --out report
 ```
 
 Needs pandas and matplotlib.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). `report_template.html` is Google's Lighthouse report viewer and keeps its own Apache 2.0 licence (noted at the top of that file).
