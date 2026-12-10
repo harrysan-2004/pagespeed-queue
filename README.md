@@ -1,0 +1,29 @@
+# PageSpeed queue
+
+A local dashboard that audits every page of a website with Google PageSpeed Insights, on mobile and desktop, and keeps the history.
+
+- Finds a site's pages from its sitemaps and links (or paste the addresses yourself), groups them by section and sub-section, and audits them in the background.
+- Scores, lab metrics (FCP, LCP, TBT, CLS, Speed Index), real-user Core Web Vitals and the most common issues, per page and per section.
+- Compare a site over time or against another site, group sites by company, and run audits on a schedule.
+- `psi_analyze.py` builds a pandas/matplotlib report from the saved history.
+
+## Run it
+
+Needs Python 3.9+ and nothing else.
+
+- Double-click **PageSpeed.app** (starts the dashboard in the background and opens it), or run `python3 psi_ui.py`.
+- Open http://127.0.0.1:8765. **Stop PageSpeed.app** stops it.
+- `start_at_login.command` keeps it running at every login so schedules fire; `stop_at_login.command` undoes that.
+
+## API key
+
+Get a free key from Google (PageSpeed Insights API) and paste it in the dashboard, or set `PSI_KEY`. It's saved in `psi_reports/config.json`, which, like all audit data, stays out of git (see `.gitignore`).
+
+## Analysis report
+
+```bash
+python3 psi_analyze.py --list
+python3 psi_analyze.py --out report
+```
+
+Needs pandas and matplotlib.

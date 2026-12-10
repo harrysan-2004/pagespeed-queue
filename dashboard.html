@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PageSpeed queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+ color-scheme:light;
+ --page:#f2f4f7;--surface:#ffffff;--sunken:#e9edf2;--ink:#15202c;--ink-2:#566474;--ink-3:#8492a0;--line:#d9dfe6;
+ --accent:#1b64be;--accent-wash:#1b64be14;--on-accent:#fff;
+ --good:#0aac23;--avg:#fbb315;--poor:#dc3c3d;--good-t:#0b7a1f;--avg-t:#8a5a00;--poor-t:#b3261e;--empty:#c9d2dc;
+ --sa:#257de0;--sb:#f47230;--shadow:0 1px 2px #15202c14,0 8px 24px #15202c0d;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+ color-scheme:dark;
+ --page:#0f151c;--surface:#17202a;--sunken:#1e2935;--ink:#e6ecf2;--ink-2:#9daab8;--ink-3:#6f7d8c;--line:#2a3644;
+ --accent:#519ced;--accent-wash:#519ced1f;--on-accent:#0f151c;
+ --good-t:#53c556;--avg-t:#fbb315;--poor-t:#eb6263;--empty:#33414f;--sa:#338ced;--sb:#e76624;--shadow:none}}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --page:#0f151c;--surface:#17202a;--sunken:#1e2935;--ink:#e6ecf2;--ink-2:#9daab8;--ink-3:#6f7d8c;--line:#2a3644;
+ --accent:#519ced;--accent-wash:#519ced1f;--on-accent:#0f151c;
+ --good-t:#53c556;--avg-t:#fbb315;--poor-t:#eb6263;--empty:#33414f;--sa:#338ced;--sb:#e76624;--shadow:none}
+
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num,table{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2)}.faint{color:var(--ink-3)}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+
+/* top bar */
+.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{font-weight:700;font-size:17px;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.brand svg{flex:none}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{color:var(--ink-2);padding:8px 12px;border-radius:8px;font-weight:500;white-space:nowrap}
+nav a:hover{text-decoration:none;background:var(--sunken);color:var(--ink)}
+nav a[aria-current=page]{color:var(--ink);background:var(--sunken)}
+.topright{margin-left:auto;display:flex;gap:10px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:none;white-space:nowrap}
+.pill:hover{border-color:var(--ink-3);color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.dot.on{background:var(--good)}.dot.warn{background:var(--avg)}.dot.off{background:var(--poor)}
+
+/* buttons & fields */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 16px;font-weight:600;font-size:15px;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--poor-t)}
+.btn.small{padding:5px 11px;font-size:14px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--accent);font-weight:500}
+.link:hover{text-decoration:underline}
+input[type=text],input[type=url],input[type=search],input[type=number],input[type=time],input[type=password],select,textarea{
+ background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:15px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-wash)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-2);font-weight:500}
+.check{display:inline-flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);margin:0}
+
+main{padding:32px 0 96px}
+h2{font-size:20px;line-height:1.3;margin:0 0 4px;font-weight:700}
+h3{font-size:16px;margin:0 0 12px;font-weight:700}
+.sub{color:var(--ink-2);margin:0 0 20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;box-shadow:var(--shadow)}
+.empty{text-align:center;padding:72px 24px}
+.empty h2{font-size:24px;margin-bottom:8px}
+.notice{border-left:3px solid var(--avg);background:var(--surface);padding:12px 16px;border-radius:0 10px 10px 0;margin:0 0 20px;font-size:15px}
+.notice.err{border-color:var(--poor)}
+.notice.info{border-color:var(--accent)}
+
+/* hero */
+.hero{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.host{font-size:clamp(28px,4.2vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0;word-break:break-all}
+.host a{color:inherit}
+.meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;color:var(--ink-2);font-size:15px}
+.meta b{color:var(--ink);font-weight:600}
+.status{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+.bar{height:8px;background:var(--sunken);border-radius:4px;margin:22px 0 0;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .8s ease}
+.bar i.f{background:var(--poor)}
+.figs{display:flex;flex-wrap:wrap;margin:20px 0 0;border-top:1px solid var(--line)}
+.fig{padding:14px 28px 0 0;margin-right:28px;border-right:1px solid var(--line)}
+.fig:last-child{border-right:0}
+.fig b{display:block;font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.fig span{font-size:14px;color:var(--ink-2)}
+.running-now{margin-top:14px;font-size:14px;color:var(--ink-2)}
+.running-now b{color:var(--ink);font-weight:500}
+
+/* site wall */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;margin-top:28px;align-items:start}
+.grid3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;margin-top:24px;align-items:start}
+.common{display:block;columns:2 280px;column-gap:28px}.common li{break-inside:avoid;margin-bottom:12px}
+.colkey{display:block;font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px}
+.wallhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--sunken);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:7px;font-size:14px;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.sect{margin-top:14px}
+.sect:first-child{margin-top:0}
+.sect-h{display:flex;gap:10px;align-items:baseline;font-size:14px;margin-bottom:6px}
+.sect-h b{font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:3px}
+.tile{width:15px;height:15px;border-radius:3px;background:var(--empty);border:0;padding:0;cursor:pointer}
+.tile.good{background:var(--good)}.tile.avg{background:var(--avg)}.tile.poor{background:var(--poor)}
+.tile.waiting{background:none;box-shadow:inset 0 0 0 1.5px var(--empty)}
+.tile.failed{background:none;box-shadow:inset 0 0 0 2px var(--poor)}
+.tile.running{background:none;box-shadow:inset 0 0 0 2px var(--accent);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 3px var(--accent-wash)}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-top:16px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend .tile{cursor:default;width:12px;height:12px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--page);font-size:13px;padding:7px 10px;border-radius:7px;max-width:340px;line-height:1.35;box-shadow:var(--shadow)}
+#tip b{font-weight:600}
+
+/* scores */
+.sc{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:15px;min-width:42px}
+.sc i{width:10px;height:10px;flex:none;background:var(--c)}
+.sc.good{--c:var(--good);color:var(--good-t)}.sc.good i{border-radius:50%}
+.sc.avg{--c:var(--avg);color:var(--avg-t)}.sc.avg i{border-radius:1px}
+.sc.poor{--c:var(--poor);color:var(--poor-t)}.sc.poor i{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.sc.none{color:var(--ink-3);font-weight:400}
+.cwv{font-weight:600;font-size:14px}
+.cwv.pass{color:var(--good-t)}.cwv.fail{color:var(--poor-t)}.cwv.na{color:var(--ink-3);font-weight:400}
+.FAST{color:var(--good-t)}.AVERAGE{color:var(--avg-t)}.SLOW{color:var(--poor-t)}
+
+/* summary column */
+.side{display:grid;gap:24px}
+.avgt{width:100%;border-collapse:collapse;font-size:14px}
+.avgt th{font-weight:500;color:var(--ink-2);text-align:left;padding:0 0 8px}
+.avgt td{padding:6px 0;border-top:1px solid var(--line)}
+.avgt td:first-child{color:var(--ink-2);width:76px}
+.labt td:first-child{width:auto;color:var(--ink);font-weight:600}
+.labt td:first-child .faint{font-weight:400;font-size:12px;display:block;line-height:1.2}
+.labt th:not(:first-child),.labt td:not(:first-child){width:96px}
+.real{display:grid;gap:12px;font-size:14px}
+.real .row{display:grid;grid-template-columns:76px 1fr;gap:8px}
+.real .vals{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--ink-2)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--surface)}
+.stack i{display:block;height:100%}
+.stack .g{background:var(--good)}.stack .a{background:var(--avg)}.stack .p{background:var(--poor)}
+.labrow{display:grid;grid-template-columns:44px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin-top:9px}
+.labrow .n{color:var(--ink-2);font-size:13px;text-align:right}
+.common{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.common li{font-size:14px;line-height:1.35}
+.common .cb{display:flex;align-items:center;gap:10px;margin-top:5px}
+.common .cb span{height:5px;border-radius:3px;background:var(--ink-3);display:block}
+.common .cb em{font-style:normal;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.cat{font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:5px;padding:0 6px;white-space:nowrap}
+
+/* tables */
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input[type=search]{width:min(320px,100%)}
+.tools .grow{flex:1}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+.t th{position:sticky;top:0;background:var(--surface);text-align:left;font-weight:600;font-size:13px;color:var(--ink-2);padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t th button{background:none;border:0;padding:0;font-weight:600;color:inherit;display:inline-flex;gap:4px;align-items:center}
+.t th button[aria-sort] {color:var(--ink)}
+.t td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.t tr.pg{cursor:pointer}
+.t tr.pg:hover td{background:var(--accent-wash)}
+.t tr.open td{background:var(--sunken)}
+.t .path{font-weight:600;word-break:break-all;max-width:420px}
+.t .path a.ext{font-weight:400;margin-left:6px;font-size:13px}
+.t .sec{font-size:13px;color:var(--ink-2)}
+.scs{display:flex;gap:10px;align-items:center}
+.state{font-size:14px;color:var(--ink-2);white-space:nowrap}
+.state.running{color:var(--accent);font-weight:600}.state.failed{color:var(--poor-t);font-weight:600}
+.chev{display:inline-block;transition:transform .15s;color:var(--ink-3)}
+tr.open .chev{transform:rotate(90deg)}
+.detail td{background:var(--sunken);padding:4px 22px 22px 22px;cursor:default}
+.detail h4{font-size:14px;margin:16px 0 8px;color:var(--ink-2);font-weight:600}
+.issues{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.issues li{display:flex;gap:10px;align-items:baseline;font-size:15px;line-height:1.4;flex-wrap:wrap}
+.issues .sc{min-width:0}
+.issues .sav{color:var(--poor-t);font-weight:600;white-space:nowrap}
+.tag{font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:5px;padding:0 6px;white-space:nowrap;background:var(--surface)}
+.tag.new{color:var(--accent);border-color:var(--accent)}
+.tag.warn{color:var(--avg-t);border-color:var(--avg)}
+.tag.bad{color:var(--poor-t);border-color:var(--poor)}
+.reports{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.reports span{color:var(--ink-2);margin-right:4px}
+.reports a{margin-right:6px}
+code{font-size:.92em;background:var(--sunken);padding:1px 5px;border-radius:4px}
+
+/* review list */
+.find{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.find label.f{flex:1;min-width:260px}
+.reviewbar{position:sticky;top:60px;z-index:10;background:var(--page);padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:16px;display:flex;gap:14px 22px;align-items:center;flex-wrap:wrap}
+.reviewbar .est{font-size:15px}
+.reviewbar .est b{font-weight:700}
+.sections{display:grid;gap:10px}
+details.sx{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.sx summary{list-style:none;display:flex;gap:12px;align-items:center;padding:12px 16px;cursor:pointer}
+details.sx summary::-webkit-details-marker{display:none}
+details.sx summary .t{font-weight:600}
+details.sx summary .chev{margin-left:auto}
+details.sx[open] summary .chev{transform:rotate(90deg)}
+.plist{list-style:none;margin:0;padding:0 16px 12px;columns:2 420px;column-gap:28px}
+.plist li{display:flex;gap:9px;align-items:center;padding:5px 0;break-inside:avoid;font-size:15px}
+.plist li .p{word-break:break-all}
+.plist li input{flex:none}
+.plist li .p .pre{color:var(--ink-3)}
+.plist li.off .p{color:var(--ink-3)}
+.prog{display:flex;gap:12px;align-items:center;margin-top:14px;color:var(--ink-2)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sites{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+/* compare */
+.picks{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:24px}
+.picks select{min-width:280px;max-width:100%}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.sw.a{background:var(--sa)}.sw.b{background:var(--sb)}
+.dumb{display:grid;grid-template-columns:150px 1fr 150px;gap:10px;align-items:center;font-size:14px;margin-top:10px}
+.db{position:relative;height:26px;margin:0 6px}
+.db .trk{position:absolute;left:0;right:0;top:12px;height:1px;background:var(--line)}
+.db .tick{position:absolute;top:6px;width:1px;height:14px;background:var(--line)}
+.db .span{position:absolute;top:11px;height:3px;background:var(--ink-3);border-radius:2px}
+.db .pt{position:absolute;top:12.5px;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--surface)}
+.db .pt.a{background:var(--sa)}.db .pt.b{background:var(--sb)}
+.delta{font-weight:700;white-space:nowrap}
+.delta.up{color:var(--good-t)}.delta.down{color:var(--poor-t)}.delta.same{color:var(--ink-3);font-weight:500}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+
+/* history & schedules */
+.acts{display:flex;gap:8px;flex-wrap:nowrap;justify-content:flex-end}
+.form{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:26px;max-width:480px;width:calc(100% - 32px);box-shadow:var(--shadow)}
+dialog::backdrop{background:#0f151c80}
+dialog .form{flex-direction:column;align-items:stretch}
+
+
+/* groups (sections > sub-sections) */
+.sect{margin-top:20px}
+.sect-h{flex-wrap:wrap}
+.grow-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start;margin-top:5px}
+.grow-row .gl{font-size:13px;color:var(--ink-2);line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc.mv{font-weight:600;font-size:14px;min-width:0;white-space:nowrap}
+.t tr.gh td{background:var(--sunken);cursor:pointer;border-bottom-color:var(--page)}
+.t tr.gh:hover td{background:var(--accent-wash)}
+.t tr.gh.l2 td:first-child{padding-left:38px}
+.t tr.pg.in1 td:first-child{padding-left:38px}
+.t tr.pg.in2 td:first-child{padding-left:62px}
+.gname{font-weight:700}
+.gcount{color:var(--ink-2);font-weight:400;margin-left:10px;font-size:13px;white-space:nowrap}
+.t .path{min-width:230px}
+.t .path a.ext{white-space:nowrap}
+.t.pages td,.t.pages th{padding-left:10px;padding-right:10px}
+.t tr.gh .note{font-size:13px;color:var(--ink-2)}
+details.sx>summary .chev,details.gx>summary .chev{margin-left:auto}
+details.sx[open]>summary .chev,details.gx[open]>summary .chev{transform:rotate(90deg)}
+details.sx summary .chev{transform:none}
+details.gx{border-top:1px solid var(--line);margin:0 16px}
+details.gx>summary{list-style:none;display:flex;gap:12px;align-items:center;padding:10px 0;cursor:pointer;font-size:15px}
+details.gx>summary::-webkit-details-marker{display:none}
+details.gx .plist{padding:0 0 10px 26px}
+.gxs{padding-bottom:6px}
+.both{border-collapse:collapse;font-size:14px;margin-top:10px}
+.both th{font-weight:500;color:var(--ink-2);text-align:left;padding:0 14px 6px 0;font-size:13px}
+.both td{padding:4px 14px 4px 0}
+
+/* companies */
+.coname{display:inline-block;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+a.coname:hover{color:var(--accent)}
+.savedsites{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.cos{display:grid;gap:18px}
+.co{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.co-h{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;padding:16px 20px}
+.co-h h3{font-size:20px;margin:0;letter-spacing:-.01em}
+.co-h .acts{margin-left:auto;flex-wrap:wrap}
+.co table.t{border-top:1px solid var(--line)}
+.co .t td,.co .t th{padding-top:9px;padding-bottom:9px}
+.co .empty-co{padding:0 20px 16px;color:var(--ink-2);font-size:15px}
+.co .notice{margin:0 20px 14px}
+.codev{display:flex;gap:10px;align-items:center;white-space:nowrap}.codev+.codev{margin-top:4px}.codev>.faint{width:58px;font-size:13px}
+.co .acts select{width:auto;padding:5px 8px;font-size:13px}
+.co td .acts{flex-wrap:wrap;justify-content:flex-end;gap:6px;width:250px}
+.co td .sec{white-space:nowrap}
+details.manual{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+details.manual textarea{width:100%;font:inherit;font-size:14px}
+details.manual summary{cursor:pointer;color:var(--accent);font-weight:500;font-size:15px}
+.addsite{display:flex;gap:8px;padding:0 20px 16px;flex-wrap:wrap}
+.addsite input{width:min(320px,100%)}
+.recent{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:4px;font-size:14px}
+.recent .bad{color:var(--poor-t)}
+
+/* compare picker */
+.quick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 16px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;align-items:start}
+.slot{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--sa);border-radius:14px;padding:16px 20px 18px;box-shadow:var(--shadow)}
+.slot.b{border-top-color:var(--sb)}
+.slot-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.slot .when{font-size:21px;font-weight:700;margin-top:10px;letter-spacing:-.01em}
+.cal{max-width:440px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.cal .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-weight:600}
+.cal .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .dow{color:var(--ink-3);font-size:12px;padding:2px 0}
+.cal .d{height:38px;border-radius:8px;border:0;background:none;color:var(--ink-3);position:relative;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0 0 6px}
+.cal button.d{color:var(--ink);font-weight:700;background:var(--sunken)}
+.cal button.d:hover{background:var(--accent-wash)}
+.cal button.d[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.cal .d.today{box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.cal .d i{position:absolute;bottom:3px;left:0;right:0;font-style:normal;font-size:10px;line-height:1;font-weight:600;opacity:.8}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;font-size:13px;text-align:left;color:var(--ink-2)}
+.chip b{display:block;font-size:16px;color:var(--ink)}
+.chip:hover{border-color:var(--ink-3)}
+.chip[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-wash)}
+.pc{display:flex;flex-direction:column;gap:1px;font-size:13.5px;white-space:nowrap}
+.cmp3{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}
+.t tr.sub td{font-size:14px}
+
+/* schedules */
+.sform{display:grid;gap:16px}
+.frow{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;font-size:15px}
+.frow .fl{font-size:14px;color:var(--ink-2);font-weight:500;min-width:28px}
+.wdays{display:inline-flex;gap:4px}
+.wdays button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 0;width:48px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.wdays button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.timelist{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tm{display:inline-flex;align-items:center;gap:2px}
+.tm .x{border:0;background:none;color:var(--ink-3);font-size:18px;padding:0 6px;line-height:1}
+.tm .x:hover{color:var(--poor-t)}
+.preview{font-size:14px;color:var(--ink-2);margin:0;padding:12px 14px;background:var(--sunken);border-radius:10px}
+.preview b{color:var(--ink)}
+input[type=radio]{accent-color:var(--accent);margin:0}
+
+@media (max-width:1060px){.grid2,.grid3{grid-template-columns:1fr}.cmpgrid,.slots,.cmp3{grid-template-columns:1fr}}
+@media (max-width:920px){#keyText{display:none}.pill{padding:8px}}
+@media (max-width:720px){
+ .wrap{padding:0 16px}
+ .top .wrap{gap:14px}.brand span{display:none}
+ .fig{padding-right:16px;margin-right:16px}.fig b{font-size:22px}
+ .dumb{grid-template-columns:96px 1fr 70px}
+ .reviewbar{top:60px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="9" height="9" rx="2" fill="var(--good)"/><rect x="12" y="1" width="9" height="9" rx="2" fill="var(--avg)"/><rect x="1" y="12" width="9" height="9" rx="2" fill="var(--empty)"/><rect x="12" y="12" width="9" height="9" rx="2" fill="var(--poor)"/></svg><span>PageSpeed queue</span></div>
+ <nav aria-label="Sections">
+  <a href="#/audit" data-v="audit">Audit</a>
+  <a href="#/new" data-v="new">New audit</a>
+  <a href="#/companies" data-v="companies">Companies</a>
+  <a href="#/history" data-v="history">History</a>
+  <a href="#/compare" data-v="compare">Compare</a>
+  <a href="#/schedules" data-v="schedules">Schedules</a>
+ </nav>
+ <div class="topright"><button class="pill" id="keyPill" onclick="openSettings()"><span class="dot" id="keyDot"></span><span id="keyText">Settings</span></button></div>
+</div></header>
+
+<main><div class="wrap" id="view"></div></main>
+<div id="tip" hidden></div>
+
+<dialog id="settings">
+ <h2>Settings</h2>
+ <p class="sub">Stored on this computer only.</p>
+ <form class="form" method="dialog" onsubmit="saveSettings(event)">
+  <label class="f">Google API key<input id="sKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a new key to replace the saved one"></label>
+  <p class="faint" style="margin:-6px 0 0;font-size:14px">Without a key Google allows only a few audits. Keys are free: <a href="https://developers.google.com/speed/docs/insights/v5/get-started#APIKey" target="_blank" rel="noopener">get one here</a>.</p>
+  <label class="f">Requests at once: <b id="sWorkersOut"></b><input id="sWorkers" type="range" min="1" max="8" step="1" oninput="$('#sWorkersOut').textContent=this.value"></label>
+  <p class="faint" style="margin:-6px 0 0;font-size:14px">The audits run on Google's computers, so this barely uses yours. Lower it if Google starts rate-limiting.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px"><button class="btn" type="button" onclick="$('#settings').close()">Cancel</button><button class="btn primary">Save settings</button></div>
+ </form>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'$1');
+const get=p=>fetch(p).then(r=>r.json());
+const post=(p,b)=>fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());
+const DEVS=['mobile','desktop'],DN={mobile:'Mobile',desktop:'Desktop'};
+const CATS=[['performance','Performance','Perf'],['accessibility','Accessibility','A11y'],['best_practices','Best practices','BP'],['seo','SEO','SEO']];
+const CATNAME={performance:'Performance',accessibility:'Accessibility','best-practices':'Best practices',seo:'SEO'};
+const METS=[['fcp','FCP','First Contentful Paint'],['lcp','LCP','Largest Contentful Paint'],['tbt','TBT','Total Blocking Time'],['cls','CLS','Cumulative Layout Shift'],['si','SI','Speed Index']];
+// Lighthouse thresholds per device: good at or under the first number, poor over the second (LAB_LIMITS in psi_ui.py)
+const LAB={mobile:{fcp:[1800,3000],lcp:[2500,4000],tbt:[200,600],cls:[.1,.25],si:[3387,5800]},desktop:{fcp:[934,1600],lcp:[1200,2400],tbt:[150,350],cls:[.1,.25],si:[1311,2300]}};
+const KLABEL=Object.fromEntries([...CATS.map(c=>[c[0],c[2]]),...METS.map(m=>[m[0],m[1]])]);
+const KNAME=Object.fromEntries([...CATS.map(c=>[c[0],c[1]]),...METS.map(m=>[m[0],m[2]])]);
+const isLab=k=>k in LAB.mobile;
+const tone=v=>v==null?'none':v>=90?'good':v>=50?'avg':'poor';
+const mtone=(k,v,d)=>v==null?'none':v<=LAB[d][k][0]?'good':v<=LAB[d][k][1]?'avg':'poor';
+const ktone=(k,v,d)=>isLab(k)?mtone(k,v,d):tone(v);
+const sc=(v,label='')=>v==null?`<span class="sc none" title="${esc(label)}: no score">–</span>`:`<span class="sc ${tone(v)}" title="${esc(label)}: ${Math.round(v)}"><i></i>${Math.round(v)}</span>`;
+const mfmt=(k,v)=>v==null?'–':k=='cls'?(+v).toFixed(3):k=='tbt'?Math.round(v).toLocaleString()+' ms':(v/1000).toFixed(1)+' s';
+const mc=(k,v,d)=>v==null?'<span class="sc mv none">–</span>':`<span class="sc mv ${mtone(k,v,d)}" title="${KNAME[k]}, ${d}: ${mfmt(k,v)}"><i></i>${mfmt(k,v)}</span>`;
+const vcell=(k,v,d)=>isLab(k)?mc(k,v,d):sc(v,KNAME[k]);
+const kfmt=(k,v)=>v==null?'–':isLab(k)?mfmt(k,v):Math.round(v);
+const secs=ms=>ms==null?'–':(ms/1000).toFixed(1)+' s';
+const fmtF=(k,v)=>k=='CLS'?(+v).toFixed(2):v>=1000?(v/1000).toFixed(1)+' s':Math.round(v)+' ms';
+const d0=iso=>iso?new Date(iso):null;
+const fmtT=iso=>{if(!iso)return '–';const d=d0(iso),n=new Date(),same=d.toDateString()==n.toDateString();
+ return same?d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):d.toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const fmtShort=iso=>iso?d0(iso).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'–';
+const fmtFull=iso=>iso?d0(iso).toLocaleString([], {weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'–';
+const dur=s=>{if(s==null||!isFinite(s))return '–';s=Math.max(0,Math.round(s));if(s<60)return s+' s';const m=Math.round(s/60);if(m<60)return m+' min';const h=Math.floor(m/60);return h+' h'+(m%60?' '+(m%60)+' min':'')};
+const plural=(n,w,ws)=>`${n.toLocaleString()} ${n==1?w:(ws||w+'s')}`;
+const median=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const STATUS={queued:'Queued',running:'Running',done:'Finished',stopped:'Stopped',failed:'Failed',interrupted:'Interrupted (app closed)',cancelled:'Cancelled'};
+const TRIG={manual:'Started by you',schedule:'Scheduled',imported:'Imported'};
+const trigName=x=>x.trigger=='schedule'&&x.schedule_name?`Scheduled (${esc(x.schedule_name)})`:esc(TRIG[x.trigger]||x.trigger);
+
+/* sections > sub-sections, as grouped by the server (page.section, page.group) */
+const nice=s=>s.replace(/[-_]+/g,' ').replace(/^\w/,c=>c.toUpperCase());
+const secName=s=>s=='Main pages'?s:nice(s.slice(1));
+const grpName=(g,s)=>g==s?(s=='Main pages'?s:'Other pages'):nice(g.split('/').pop());
+const placeName=p=>secName(p.section)+(p.group!=p.section?' › '+grpName(p.group,p.section):'');
+function tree(items){const m=new Map();
+ for(const p of items){if(!m.has(p.section))m.set(p.section,new Map());const g=m.get(p.section);if(!g.has(p.group))g.set(p.group,[]);g.get(p.group).push(p)}
+ return [...m].map(([s,gm])=>({s,ps:[...gm.values()].flat(),groups:[...gm].map(([g,ps])=>({g,ps})).sort((a,b)=>(a.g==s)-(b.g==s)||b.ps.length-a.ps.length)}))
+  .sort((a,b)=>(b.s=='Main pages')-(a.s=='Main pages')||b.ps.length-a.ps.length)}
+function stats(ps,d){const o={n:ps.length,done:ps.filter(p=>p.dev[d].n).length,poor:ps.filter(p=>(p.dev[d].med.performance??101)<50).length};
+ for(const k in KLABEL)o[k]=median(ps.map(p=>p.dev[d].med[k]));return o}
+function secOptions(T,cur){return `<option value="">All sections</option>`+T.map(S=>`<option value="s:${esc(S.s)}" ${cur=='s:'+S.s?'selected':''}>${esc(secName(S.s))} (${S.ps.length})</option>`
+ +(S.groups.length>1?S.groups.map(G=>`<option value="g:${esc(G.g)}" ${cur=='g:'+G.g?'selected':''}>&nbsp;&nbsp;&nbsp;› ${esc(grpName(G.g,S.s))} (${G.ps.length})</option>`).join(''):'')).join('')}
+const inSec=(p,f)=>!f||(f.startsWith('s:')?p.section==f.slice(2):p.group==f.slice(2));
+const cmpv=(x,y,dir)=>x==null&&y==null?0:x==null?1:y==null?-1:(x>y?1:x<y?-1:0)*dir;
+
+let S=null, lastVer=-1, route={v:'audit',p:{}}, view={};
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.innerHTML=t.dataset.tip;tip.hidden=false});
+document.addEventListener('mousemove',e=>{if(tip.hidden)return;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+h+24>innerHeight?e.clientY-h-12:e.clientY+16)+'px'});
+
+/* ---------- routing ---------- */
+function parseHash(){const h=location.hash.replace(/^#\/?/,'');const [v,qs]=h.split('?');const p=Object.fromEntries(new URLSearchParams(qs||''));
+ const parts=(v||'audit').split('/');return {v:parts[0]||'audit',id:parts[1],p}}
+addEventListener('hashchange',()=>{route=parseHash();view={};render(true)});
+function go(h){location.hash=h}
+
+/* ---------- polling ---------- */
+async function poll(){try{S=await get('/api/state');topbar();
+ if(S.version!=lastVer){lastVer=S.version;render(false)}}catch(e){}
+ setTimeout(poll,S&&S.current?2000:4000)}
+function topbar(){const k=S.has_key;$('#keyDot').className='dot '+(k?'on':'off');
+ $('#keyText').textContent=S.throttle?'Rate-limited':k?`API key set, ${S.workers} at a time`:'No API key';
+ if(S.throttle)$('#keyDot').className='dot warn';
+ document.querySelectorAll('nav a').forEach(a=>a.dataset.v==route.v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+
+async function render(fresh){if(S)topbar();const V={audit:vAudit,new:vNew,companies:vCompanies,history:vHistory,compare:vCompare,schedules:vSchedules}[route.v]||vAudit;
+ try{await V(fresh)}catch(e){console.error(e)}}
+
+/* ---------- settings ---------- */
+function openSettings(){$('#sKey').value='';$('#sWorkers').value=S?.workers||4;$('#sWorkersOut').textContent=$('#sWorkers').value;$('#settings').showModal()}
+async function saveSettings(e){e.preventDefault();const k=$('#sKey').value.trim();
+ if(k)await post('/api/key',{key:k});await post('/api/workers',{workers:+$('#sWorkers').value});$('#settings').close();lastVer=-1}
+
+/* ---------- AUDIT view ---------- */
+let AU={id:null,data:null,fetchedVer:-1,filter:{q:'',section:'',state:'',sort:'path',dir:1},open:new Set(),gopen:new Set(),details:{},metric:'performance',dev:'mobile',view:'grouped'};
+async function vAudit(fresh){
+ let id=route.id?+route.id:(S?.current?.id ?? null);
+ if(id==null){const list=await get('/api/audits');id=list[0]?.id??null}
+ if(id==null){$('#view').innerHTML=`<div class="empty"><h2>No audits yet</h2><p class="sub">Enter a website to find all of its pages, check the list, then start the audit.</p><a class="btn primary" href="#/new">Find a site's pages</a></div>`;return}
+ if(AU.id!=id){AU={...AU,id,data:null,fetchedVer:-1,open:new Set(),gopen:new Set(),details:{}}}
+ const live=S?.current?.id==id;
+ if(!AU.data||fresh||(live&&S.version!=AU.fetchedVer)||(!live&&AU.data.audit.status=='running')){
+  AU.data=await get('/api/audit/'+id);AU.fetchedVer=S?.version;if(live)for(const u in AU.details)AU.details[u].stale=true}
+ if(AU.data.error){$('#view').innerHTML=`<div class="empty"><h2>That audit no longer exists</h2><a class="btn" href="#/history">Open history</a></div>`;return}
+ drawAudit()}
+
+function drawAudit(){
+ const D=AU.data,A=D.audit,live=S?.current?.id==A.id?S.current:null;
+ const sy=scrollY, focusId=document.activeElement?.id;
+ const pages=D.pages, T=tree(pages);
+ const total=A.pages*A.runs*2, done=live?live.done:pages.reduce((n,p)=>n+DEVS.reduce((m,d)=>m+p.dev[d].n+p.dev[d].cached,0),0);
+ const failed=live?live.failed:pages.filter(p=>p.state=='failed').length;
+ const elapsed=A.started?((A.finished?d0(A.finished):new Date())-d0(A.started))/1000:null;
+ const st=live?(live.stopping?'Stopping':S.paused?'Paused':'Running'):STATUS[A.status]||A.status;
+ const queuedOthers=(S?.queued||[]).filter(q=>q.id!=A.id);
+ let h='';
+ if(S?.throttle)h+=`<div class="notice">${esc(S.throttle)}${S.throttle_until?`, until ${fmtT(S.throttle_until)}`:''}. Nothing is lost: the audit carries on by itself.</div>`;
+ if(!S?.has_key)h+=`<div class="notice err">No Google API key is set, so Google will refuse most requests. <button class="link" onclick="openSettings()">Add a key</button></div>`;
+ h+=`<section class="hero"><div>${A.company?`<a class="coname" href="#/companies?q=${encodeURIComponent(A.company)}">${esc(A.company)}</a>`:''}<h1 class="host"><a href="${esc(A.root||'https://'+A.host)}" target="_blank" rel="noopener" title="Open the live site">${esc(A.host)}</a></h1>
+  <div class="meta"><span class="status">${live&&!S.paused&&!live.stopping?'<span class="spin" aria-hidden="true"></span>':''}${esc(st)}</span>
+  <span>Audit ${A.id}, ${esc(TRIG[A.trigger]||A.trigger)}</span>
+  <span>Started <b>${fmtFull(A.started||A.created)}</b></span>
+  ${A.finished?`<span>Finished <b>${fmtT(A.finished)}</b></span>`:''}
+  ${elapsed!=null?`<span>${A.finished?'Took':'Elapsed'} <b>${dur(elapsed)}</b></span>`:''}
+  ${live?`<span>About <b>${dur(live.eta_s)}</b> left</span>`:''}</div></div>
+  <div class="controls">${live?(S.paused?`<button class="btn" onclick="ctl('resume')">Resume</button>`:`<button class="btn" onclick="ctl('pause')">Pause</button>`)+`<button class="btn danger" onclick="stopAudit()" ${live.stopping?'disabled':''}>Stop audit</button>`
+   :['stopped','interrupted','failed'].includes(A.status)?`<button class="btn primary" onclick="ctl('continue',${A.id})">Continue audit</button>`:''}
+   <a class="btn" href="/export/${A.id}/summary.csv">Scores CSV</a><a class="btn" href="/export/${A.id}/insights.csv">Issues CSV</a></div></section>`;
+ const pct=total?100*done/total:0, fpct=total&&live?100*live.failed/total:0;
+ h+=`<div class="bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Runs finished"><i style="width:${pct}%"></i><i class="f" style="width:${fpct}%"></i></div>
+ <div class="figs">
+  <div class="fig"><b class="num">${(A.site_pages||A.pages).toLocaleString()}</b><span>pages found on the site</span></div>
+  <div class="fig"><b class="num">${A.pages.toLocaleString()}</b><span>pages in this audit</span></div>
+  <div class="fig"><b class="num">${total.toLocaleString()}</b><span>runs planned (${A.runs} per device)</span></div>
+  <div class="fig"><b class="num">${done.toLocaleString()}</b><span>runs finished</span></div>
+  <div class="fig"><b class="num">${failed.toLocaleString()}</b><span>${live?'runs':'pages'} failed</span></div>
+  ${live?`<div class="fig"><b class="num">${live.avg_task_s} s</b><span>per run on average</span></div>`:`<div class="fig"><b class="num">${D.audited.toLocaleString()}</b><span>pages with results</span></div>`}
+ </div>`;
+ if(live&&live.running.length)h+=`<div class="running-now">Auditing now: ${live.running.slice(0,4).map(r=>`<b>${esc(new URL(r.url).pathname)}</b> (${r.device}, run ${r.run})`).join(', ')}${live.waiting_cache?`. ${plural(live.waiting_cache,'repeat run')} waiting for Google's cache to expire.`:''}</div>`;
+ if(queuedOthers.length)h+=`<p class="running-now">Waiting after this: ${queuedOthers.map(q=>`<b>${esc(q.host)}</b> (${plural(q.pages,'page')}) <button class="link" onclick="ctl('cancel',${q.id})">Remove</button>`).join(', ')}</p>`;
+ // wall + side
+ const k=AU.metric,lim=isLab(k)?LAB[AU.dev][k]:null;
+ h+=`<div class="grid2"><section class="panel"><div class="wallhead"><div><h2>Every page at a glance</h2><p class="sub" style="margin:0">Each square is one page, grouped by section and sub-section. Hover for details, click to open it in the table.</p></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">${seg('dev',DEVS.map(d=>[d,DN[d]]),AU.dev,'Device')}${seg('metric',[...CATS.map(c=>[c[0],c[2]]),...METS.map(m=>[m[0],m[1]])],AU.metric,'Colour by')}</div></div>
+  <div id="wall">${wall(T)}</div>
+  <div class="legend">${lim?`<span><i class="tile good"></i>${KLABEL[k]} up to ${mfmt(k,lim[0])}</span><span><i class="tile avg"></i>${mfmt(k,lim[0])} to ${mfmt(k,lim[1])}</span><span><i class="tile poor"></i>Over ${mfmt(k,lim[1])}</span>`
+   :'<span><i class="tile good"></i>90–100</span><span><i class="tile avg"></i>50–89</span><span><i class="tile poor"></i>0–49</span>'}<span><i class="tile waiting"></i>Not audited yet</span><span><i class="tile running" style="animation:none"></i>Running</span><span><i class="tile failed"></i>Failed</span></div></section>
+  <aside class="side">${sideSummary(D)}</aside></div><div class="grid3">${labAndIssues(D)}</div>`;
+ // table
+ h+=`<section style="margin-top:32px"><h2>Pages</h2><p class="sub">Median of the runs for each page. Section rows show the median page of the section. Click a page to see what to fix.</p>
+  <div class="tools"><input type="search" id="fq" placeholder="Search pages" value="${esc(AU.filter.q)}" oninput="AU.filter.q=this.value;drawTable()">
+  <select id="fsec" onchange="AU.filter.section=this.value;drawTable()" aria-label="Section">${secOptions(T,AU.filter.section)}</select>
+  <select id="fst" onchange="AU.filter.state=this.value;drawTable()" aria-label="Status"><option value="">Any status</option>${[['done','Finished'],['failed','Failed'],['waiting','Not audited yet'],['running','Running'],['poor','Performance under 50']].map(([v,l])=>`<option value="${v}" ${AU.filter.state==v?'selected':''}>${l}</option>`).join('')}</select>
+  ${seg('dev',DEVS.map(d=>[d,DN[d]]),AU.dev,'Device')}${seg('view',[['grouped','By section'],['all','All pages']],AU.view,'Layout')}
+  ${AU.view=='grouped'?`<button class="link" onclick="openAll(${AU.gopen.size?0:1})">${AU.gopen.size?'Close all sections':'Open all sections'}</button>`:''}
+  <span class="grow"></span><span class="faint" id="tcount"></span></div>
+  <div class="tablewrap"><table class="t pages"><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></section>`;
+ $('#view').innerHTML=h;drawTable();
+ if(focusId&&document.getElementById(focusId)){const el=document.getElementById(focusId);el.focus();if(el.setSelectionRange&&el.type=='search')el.setSelectionRange(el.value.length,el.value.length)}
+ scrollTo(0,sy)}
+
+function seg(name,opts,cur,label){return `<div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button aria-pressed="${v==cur}" onclick="AU.${name}='${v}';drawAudit()" title="${esc(KNAME[v]||l)}">${l}</button>`).join('')}</div>`}
+function wall(T){const k=AU.metric,d=AU.dev,label=KNAME[k];
+ const tile=p=>{const v=p.dev[d].med[k];const cls=p.state=='running'?'running':p.state=='failed'?'failed':v!=null?ktone(k,v,d):p.dev[d].n?'':'waiting';
+  const t=`<b>${esc(p.path)}</b><br>${v!=null?`${label} ${kfmt(k,v)} on ${d}`:p.state=='failed'?'Failed: '+esc(p.dev[d].errors[0]||p.dev[DEVS.find(x=>x!=d)].errors[0]||''):p.state=='running'?'Running now':'Not audited yet'}`;
+  return `<button class="tile ${cls}" data-tip="${esc(t)}" aria-label="${esc(p.path)}" data-url="${esc(p.url)}" onclick="jump(this.dataset.url)"></button>`};
+ return T.map(S=>{const st=stats(S.ps,d),multi=S.groups.length>1;
+  return `<div class="sect"><div class="sect-h"><b>${esc(secName(S.s))}</b>${S.s!='Main pages'?`<span class="faint">${esc(S.s)}</span>`:''}<span class="faint">${plural(S.ps.length,'page')}${st.done&&st.done<S.ps.length?`, ${st.done} audited`:''}</span>${st[k]!=null?`<span class="muted">median ${kfmt(k,st[k])}</span>`:''}</div>
+  ${multi?S.groups.map(G=>`<div class="grow-row"><span class="gl" title="${esc(G.g)}">${esc(grpName(G.g,S.s))} <span class="faint">${G.ps.length}</span></span><div class="tiles">${G.ps.map(tile).join('')}</div></div>`).join('')
+   :`<div class="tiles">${S.ps.map(tile).join('')}</div>`}</div>`}).join('')}
+function jump(url){const p=AU.data.pages.find(x=>x.url==url);AU.filter={...AU.filter,q:'',section:'',state:''};AU.open.add(url);
+ if(p){AU.gopen.add('s:'+p.section);AU.gopen.add('g:'+p.group)}drawAudit();
+ const r=document.querySelector(`tr[data-url="${CSS.escape(url)}"]`);if(r){r.scrollIntoView({block:'center'});loadDetail(url)}}
+function openAll(on){AU.gopen.clear();if(on)for(const p of AU.data.pages){AU.gopen.add('s:'+p.section);AU.gopen.add('g:'+p.group)}drawAudit()}
+
+function sideSummary(D){const s=D.summary;
+ let h=`<section class="panel"><h3>Average scores</h3><table class="avgt"><thead><tr><th></th>${CATS.map(c=>`<th title="${c[1]}">${c[2]}</th>`).join('')}</tr></thead><tbody>
+  ${DEVS.map(d=>`<tr><td>${DN[d]}</td>${CATS.map(c=>`<td>${sc(s[d].avg[c[0]],c[1])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  <h3 style="margin-top:22px">Lab metrics of the median page</h3><table class="avgt labt"><thead><tr><th></th>${DEVS.map(d=>`<th>${DN[d]}</th>`).join('')}</tr></thead><tbody>
+  ${METS.map(m=>`<tr><td title="${m[2]}">${m[1]} <span class="faint">${m[2]}</span></td>${DEVS.map(d=>`<td>${mc(m[0],s[d].lab_med?.[m[0]],d)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  <p class="faint" style="font-size:13px;margin:10px 0 0">Over ${plural(Math.max(s.mobile.pages,s.desktop.pages),'audited page')}. Colours use Lighthouse's limits for each device.</p></section>`;
+ const O=DEVS.filter(d=>s[d].origin);
+ h+=`<section class="panel"><h3>Real users, last 28 days</h3>${O.length?`<div class="real">${O.map(d=>{const o=s[d].origin;
+   return `<div class="row"><span class="muted">${DN[d]}</span><div><span class="cwv ${o.passes==null?'na':o.passes?'pass':'fail'}">${o.passes==null?'Not enough data to assess':o.passes?'Core Web Vitals passed':'Core Web Vitals failed'}</span>
+   <div class="vals">${['LCP','INP','CLS','FCP','TTFB'].filter(k=>o[k]).map(k=>`<span>${k} <b class="${o[k].cat}">${fmtF(k,o[k].v)}</b></span>`).join('')}</div></div></div>`}).join('')}</div>
+   <p class="faint" style="font-size:13px;margin:12px 0 0">Whole-site data from Chrome users (CrUX). ${O.some(d=>!s[d].origin.INP)?'Google has too little INP data for this site, so LCP and CLS decide.':''}</p>`
+  :`<p class="muted" style="margin:0;font-size:14px">Google has no real-user data for this site yet. It needs enough Chrome visitors.</p>`}</section>`;
+ return h}
+function labAndIssues(D){const s=D.summary;let h='';
+ const lab=s[AU.dev].lab,n=s[AU.dev].pages;
+ h+=`<section class="panel"><h3>Lab metrics across pages, ${DN[AU.dev].toLowerCase()}</h3>${n?METS.map(([k,l,name])=>{const b=lab[k];if(!b)return '';const t=b.good+b.average+b.poor||1;
+   return `<div class="labrow"><span title="${name}">${l}</span><div class="stack" data-tip="${esc(`<b>${name}</b><br>${b.good} good (up to ${mfmt(k,LAB[AU.dev][k][0])}), ${b.average} need work, ${b.poor} poor (over ${mfmt(k,LAB[AU.dev][k][1])})`)}">${b.good?`<i class="g" style="width:${100*b.good/t}%"></i>`:''}${b.average?`<i class="a" style="width:${100*b.average/t}%"></i>`:''}${b.poor?`<i class="p" style="width:${100*b.poor/t}%"></i>`:''}</div><span class="n">${Math.round(100*b.good/t)}% of pages good</span></div>`}).join('')
+   +`<p class="faint" style="font-size:13px;margin:12px 0 0">TBT stands in for INP in lab tests.</p>`:'<p class="muted" style="margin:0;font-size:14px">No results yet.</p>'}</section>`;
+ const C=D.common,max=Math.max(1,D.audited);
+ h+=`<section class="panel"><h3>Most common issues</h3>${C.length?`<ol class="common">${C.slice(0,8).map(c=>`<li>${md(c.title)} <span class="cat">${esc(CATNAME[c.category]||c.category)}</span>
+   <div class="cb"><span style="width:${Math.max(4,70*c.pages/max)}%"></span><em>${c.pages} of ${max} pages</em></div></li>`).join('')}</ol>`:'<p class="muted" style="margin:0;font-size:14px">Nothing failing so far.</p>'}</section>`;
+ return h}
+
+const TCOLS=[['path','Page'],...CATS.map(c=>[c[0],c[2]]),...METS.map(m=>[m[0],m[1]]),['real','Real users'],['issues','Issues'],['last','Audited']];
+function pval(p,k){const d=AU.dev;return k=='path'?p.path:k=='real'?(p.dev[d].field?.passes==null?null:p.dev[d].field.passes?1:0):k=='issues'?p.issues:k=='last'?p.last:p.dev[d].med[k]}
+function drawTable(){const D=AU.data;if(!D)return;const f=AU.filter,ql=f.q.toLowerCase(),d=AU.dev;
+ const rows=D.pages.filter(p=>(!ql||p.path.toLowerCase().includes(ql))&&inSec(p,f.section)&&
+  (!f.state||(f.state=='poor'?(p.dev[d].med.performance??101)<50:f.state=='waiting'?['waiting','partial','skipped'].includes(p.state):p.state==f.state)));
+ const srt=(a,b)=>cmpv(pval(a,f.sort),pval(b,f.sort),f.dir)||a.path.localeCompare(b.path);
+ $('#tcount').textContent=`${rows.length} of ${D.pages.length} pages`;
+ $('#thead').innerHTML=`<tr>${TCOLS.map(([k,l])=>`<th scope="col"><button onclick="sortBy('${k}')" title="${esc(KNAME[k]||l)}" ${f.sort==k?`aria-sort="${f.dir>0?'ascending':'descending'}"`:''}>${l}${f.sort==k?(f.dir>0?' ▲':' ▼'):''}</button></th>`).join('')}<th></th></tr>`;
+ let body='';
+ if(AU.view=='all')body=rows.sort(srt).map(p=>pageRow(p,0)).join('');
+ else{const T=tree(rows),force=!!(ql||f.section||f.state),byStat=f.sort in KLABEL;
+  T.forEach(S=>{S.st=stats(S.ps,d);S.groups.forEach(G=>G.st=stats(G.ps,d))});
+  const gs=(A,B)=>cmpv(A.st[f.sort],B.st[f.sort],f.dir);
+  for(const S of byStat?[...T].sort(gs):T){const ks='s:'+S.s,open=force||AU.gopen.has(ks);
+   body+=gRow(S.st,secName(S.s),S.s=='Main pages'?'':S.s,ks,open,1);if(!open)continue;
+   if(S.groups.length>1)for(const G of byStat?[...S.groups].sort(gs):S.groups){const kg='g:'+G.g,o2=force||AU.gopen.has(kg);
+    body+=gRow(G.st,grpName(G.g,S.s),G.g==S.s?'':G.g,kg,o2,2);if(o2)body+=G.ps.sort(srt).map(p=>pageRow(p,2)).join('')}
+   else body+=S.ps.sort(srt).map(p=>pageRow(p,1)).join('')}}
+ $('#tbody').innerHTML=body||`<tr><td colspan="14" class="muted" style="padding:28px;text-align:center">No pages match these filters.</td></tr>`;
+ for(const u of AU.open)if(!AU.details[u]||AU.details[u].stale)loadDetail(u)}
+function gRow(st,name,path,key,open,lvl){return `<tr class="gh l${lvl} ${open?'open':''}" data-k="${esc(key)}" onclick="tg(this.dataset.k)" tabindex="0" onkeydown="if(event.key=='Enter')tg(this.dataset.k)" aria-expanded="${open}">
+ <td><div class="path"><span class="chev">›</span> <span class="gname">${esc(name)}</span><span class="gcount">${plural(st.n,'page')}${st.done<st.n?`, ${st.done} audited`:''}</span></div>${path?`<div class="sec">${esc(path)}</div>`:''}</td>
+ ${CATS.map(c=>`<td>${sc(st[c[0]],'Median '+c[1])}</td>`).join('')}${METS.map(m=>`<td>${mc(m[0],st[m[0]],AU.dev)}</td>`).join('')}
+ <td colspan="3" class="note">${st.poor?`${st.poor} with performance under 50`:''}</td><td></td></tr>`}
+function tg(k){AU.gopen.has(k)?AU.gopen.delete(k):AU.gopen.add(k);drawTable();const b=document.querySelector('.tools .link');if(b)b.textContent=AU.gopen.size?'Close all sections':'Open all sections'}
+function pageRow(p,lvl){const d=AU.dev,o=AU.open.has(p.url),e=p.dev[d],fm=e.field;
+ const st=`<span class="state ${p.state}">${{running:'Running',failed:'Failed',waiting:'Waiting',partial:'Waiting',skipped:'Not audited'}[p.state]||(e.errors.length?'Failed':'No result')}</span>`;
+ return `<tr class="pg in${lvl} ${o?'open':''}" data-url="${esc(p.url)}" onclick="toggleRow(this.dataset.url)" tabindex="0" onkeydown="if(event.key=='Enter')toggleRow(this.dataset.url)">
+  <td><div class="path"><span class="chev">›</span> ${esc(p.path)}<a class="ext" href="${esc(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open the live page">Open ↗</a></div>${lvl?'':`<div class="sec">${esc(placeName(p))}</div>`}</td>
+  ${e.n?CATS.map(c=>`<td>${sc(e.med[c[0]],c[1]+', '+DN[d])}</td>`).join('')+METS.map(m=>`<td>${mc(m[0],e.med[m[0]],d)}</td>`).join(''):`<td colspan="9">${st}</td>`}
+  <td>${fm?`<span class="cwv ${fm.passes==null?'na':fm.passes?'pass':'fail'}">${fm.passes==null?'Too little data':fm.passes?'Pass':'Fail'}</span>`:'<span class="cwv na" title="Google has no real-user data for this page">No data</span>'}</td>
+  <td class="num">${p.issues||(e.n?'0':'–')}</td>
+  <td class="faint" style="white-space:nowrap">${fmtT(p.last)}</td><td></td></tr>${o?`<tr class="detail"><td colspan="14">${detailHTML(p)}</td></tr>`:''}`}
+function sortBy(k){AU.filter.dir=AU.filter.sort==k?-AU.filter.dir:(k=='path'?1:isLab(k)||k=='issues'||k=='last'?-1:1);AU.filter.sort=k;drawTable()}
+function toggleRow(u){AU.open.has(u)?AU.open.delete(u):(AU.open.add(u),loadDetail(u));drawTable()}
+const loading=new Set();
+async function loadDetail(u){if((AU.details[u]&&!AU.details[u].stale)||loading.has(u))return;loading.add(u);
+ try{AU.details[u]=await get(`/api/page?audit=${AU.id}&url=${encodeURIComponent(u)}`)}finally{loading.delete(u)}drawTable()}
+const shape=s=>`<span class="sc ${tone(s*100)}" title="Lighthouse score ${Math.round(s*100)}"><i></i></span>`;
+function detailHTML(p){const d=AU.details[p.url];if(!d)return '<p class="muted">Loading…</p>';
+ let h=`<h4>Both devices</h4><table class="both"><thead><tr><th></th>${CATS.map(c=>`<th title="${c[1]}">${c[2]}</th>`).join('')}${METS.map(m=>`<th title="${m[2]}">${m[1]}</th>`).join('')}<th>Runs</th></tr></thead><tbody>
+  ${DEVS.map(x=>{const e=p.dev[x];return `<tr><td class="muted">${DN[x]}</td>${e.n?CATS.map(c=>`<td>${sc(e.med[c[0]],c[1])}</td>`).join('')+METS.map(m=>`<td>${mc(m[0],e.med[m[0]],x)}</td>`).join(''):`<td colspan="9" class="faint">${e.errors.length?'Failed':'No result yet'}</td>`}<td class="faint">${e.n}</td></tr>`}).join('')}</tbody></table>`;
+ const fm=DEVS.filter(x=>p.dev[x].field);
+ if(fm.length)h+=`<h4>Real users on this page</h4><ul class="issues">${fm.map(x=>{const f=p.dev[x].field;return `<li><span class="muted" style="width:70px">${DN[x]}</span>${['LCP','INP','CLS'].filter(k=>f[k]).map(k=>`<span>${k} <b class="${f[k].cat}">${fmtF(k,f[k].v)}</b></span>`).join('')}</li>`}).join('')}</ul>`;
+ const errs=DEVS.flatMap(x=>d.dev[x]?.errors||[]);
+ if(errs.length)h+=`<h4>Errors</h4><p class="notice err" style="margin:0">${esc(errs[0])}</p>`;
+ const groups={};d.issues.forEach(i=>(groups[i.category]=groups[i.category]||[]).push(i));
+ const order=['performance','accessibility','best-practices','seo'];
+ if(!d.issues.length&&!errs.length)h+=`<h4>Issues</h4><p style="margin:0" class="cwv pass">Lighthouse found nothing failing on this page.</p>`;
+ for(const c of [...order,...Object.keys(groups).filter(k=>!order.includes(k))]){if(!groups[c])continue;
+  h+=`<h4>${esc(CATNAME[c]||c)}</h4><ul class="issues">${groups[c].map(i=>{const devs=Object.keys(i.runs);const inter=Object.values(i.runs).some(r=>r.split('/')[0]!=r.split('/')[1]);
+   return `<li>${shape(i.score)}<span>${md(i.title)}</span>${i.savings?`<span class="sav">${esc(i.savings)}</span>`:''}${i.affects?`<span class="faint" style="font-size:14px">affects ${esc(i.affects.replaceAll(',',', '))}</span>`:''}${devs.length<2?`<span class="tag">${DN[devs[0]]} only</span>`:''}${inter?`<span class="tag warn" title="Not flagged in every run">Some runs only</span>`:''}</li>`}).join('')}</ul>`}
+ h+=`<div class="reports"><div><a href="https://pagespeed.web.dev/analysis?url=${encodeURIComponent(p.url)}" target="_blank" rel="noopener">Run again on pagespeed.web.dev ↗</a></div>${DEVS.filter(x=>d.dev[x]?.reports?.length).map(x=>`<div><span>${DN[x]} Lighthouse reports</span>${d.dev[x].reports.map((r,i)=>`<a href="/r/${encodeURI(r)}" target="_blank" rel="noopener">Run ${i+1}</a>`).join('')}</div>`).join('')}${DEVS.some(x=>d.dev[x]?.cached)?`<div class="faint">${DEVS.reduce((n,x)=>n+(d.dev[x]?.cached||0),0)} repeat run(s) came back from Google's cache and were left out of the median.</div>`:''}</div>`;
+ return h}
+async function ctl(a,id){await post('/api/'+a,{id});lastVer=-1}
+async function stopAudit(){if(!confirm('Stop this audit? Pages already audited are kept. Runs in progress finish first, and you can continue the audit later from History.'))return;ctl('stop')}
+
+/* ---------- NEW AUDIT view ---------- */
+let NW={host:null,data:null,q:'',runs:2,open:new Set(),addText:''};
+async function vNew(fresh){
+ const disc=S?.discovery||{};
+ if(fresh&&route.p.host){NW.host=route.p.host;NW.data=null}
+ if(disc.status=='done'&&disc.host&&disc.origin=='new'&&NW.lastDisc!=disc.started){NW.lastDisc=disc.started;NW.host=disc.host;NW.data=null}
+ if(NW.host&&!NW.data){const d=await get('/api/pages?host='+encodeURIComponent(NW.host));if(!d.error){NW.data=d;NW.runs=d.runs||2;NW.sel=new Set(d.pages.filter(p=>p.selected).map(p=>p.url).concat(d.extra||[]))}}
+ if(!fresh&&document.getElementById('plists')&&disc.status!='running'&&NW.drawn==NW.data)return; // keep checkboxes stable while idle
+ const sites=fresh||!NW.sites?(NW.sites=await get('/api/sites')):NW.sites;
+ let h=`<h2 style="font-size:28px">New audit</h2><p class="sub">Finds every page of the site from its sitemaps and by following links on each page. Check the list, then start.</p>
+ <section class="panel"><form class="find" onsubmit="findPages(event)"><label class="f">Website<input type="text" id="site" inputmode="url" placeholder="www.example.com" value="${esc(disc.status=='running'?disc.site:'')}" required></label>
+  <label class="f" style="flex:0 1 240px;min-width:180px">Company, optional<input type="text" id="sco" list="colist" placeholder="Acme" autocomplete="off"></label>
+  <datalist id="colist">${[...new Set(sites.map(x=>x.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label class="check" style="padding-bottom:10px"><input type="checkbox" id="follow" checked> Also follow links on every page</label>
+  <button class="btn primary">Find pages</button></form>
+  ${disc.status=='running'?`<div class="prog"><span class="spin"></span><span>${esc(disc.host||disc.site)}: ${esc(disc.msg)}${disc.found?`, ${plural(disc.found,'page')} so far`:''}${disc.waiting?.length?`. ${plural(disc.waiting.length,'more site')} waiting`:''}</span></div>`:''}
+  ${disc.status=='error'&&!NW.data?`<p class="notice err" style="margin:14px 0 0">${esc(disc.msg)}</p>`:''}
+  <details class="manual" ${disc.status=='error'&&!NW.data||NW.manualOpen?'open':''} ontoggle="NW.manualOpen=this.open"><summary>Paste page addresses yourself</summary>
+   <p class="faint" style="margin:8px 0;font-size:14px">For sites that block the page finder, or to add pages it missed. One address per line, each starting with https://. They're added to that site's page list for you to check.</p>
+   <textarea id="manualtext" rows="5" placeholder="https://www.example.com/&#10;https://www.example.com/pricing" aria-label="Page addresses"></textarea>
+   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn primary" onclick="addManual()">Add these pages</button></div></details>
+  ${sites.length?savedSites(sites):''}</section>`;
+ if(NW.data)h+=review();
+ $('#view').innerHTML=h;NW.drawn=NW.data;updEst()}
+function savedSites(sites){const by={};sites.forEach(x=>(by[x.company||'']=by[x.company||'']||[]).push(x));
+ const keys=Object.keys(by).sort((a,b)=>(a=='')-(b=='')||a.localeCompare(b)),shown=keys.slice(0,8);
+ const pill=x=>`<button class="pill" data-h="${esc(x.host)}" onclick="openSite(this.dataset.h)">${esc(x.host)} <span class="faint">${x.selected!=null?`${x.selected} of ${plural(x.found,'page')} saved`:`${plural(x.found,'page')} found`}</span></button>`;
+ return `<div class="savedsites"><span class="muted" style="font-size:14px">Saved sites</span>${shown.map(k=>`<div class="sites" style="margin-top:8px"><span class="coname" style="align-self:center;min-width:140px">${esc(k||'No company')}</span>${by[k].map(pill).join('')}</div>`).join('')}
+  ${keys.length>shown.length?`<p style="margin:10px 0 0;font-size:14px"><a href="#/companies">All ${plural(keys.length,'company','companies')} and ${plural(sites.length,'site')}</a></p>`:''}</div>`}
+async function addManual(){const r=await post('/api/site/manual',{text:$('#manualtext').value,company:$('#sco').value});
+ if(r.error)return alert(r.error);NW.manualOpen=false;NW.sites=null;
+ if(r.sites.length>1)alert(r.sites.map(x=>`${x.host}: ${plural(x.added,'page')} added`).join('\n'));history.replaceState(null,'','#/new?host='+encodeURIComponent(r.sites[0].host));route=parseHash();vNew(true)}
+async function findPages(e){e.preventDefault();const r=await post('/api/discover',{site:$('#site').value,follow:$('#follow').checked,company:$('#sco').value});if(r.error)alert(r.error);NW.data=null;NW.host=null;lastVer=-1}
+function openSite(h){go('#/new?host='+encodeURIComponent(h))}
+const plist=(ps,pre='')=>`<ul class="plist">${ps.map(p=>`<li data-path="${esc(p.path.toLowerCase())}" class="${NW.sel.has(p.url)?'':'off'}"><input type="checkbox" data-u="${esc(p.url)}" ${NW.sel.has(p.url)?'checked':''} onchange="selOne(this)" aria-label="Include ${esc(p.path)}"><a class="p" href="${esc(p.url)}" target="_blank" rel="noopener">${pre&&p.path.startsWith(pre+'/')?`<span class="pre">${esc(pre)}</span>${esc(p.path.slice(pre.length))}`:esc(p.path)}</a>${p.new?'<span class="tag new">New</span>':''}${p.src=='link'?'<span class="tag" title="Not in the sitemap: found through a link">Not in sitemap</span>':''}${p.note?`<span class="tag ${/HTTP|couldn/.test(p.note)?'bad':'warn'}">${esc(p.note)}</span>`:''}</li>`).join('')}</ul>`;
+function review(){const D=NW.data,T=tree(D.pages);
+ const newN=D.pages.filter(p=>p.new).length,noteN=D.pages.filter(p=>p.note).length;
+ let h=`<section style="margin-top:28px"><h1 class="host">${esc(D.host)}</h1><div class="meta"><span><b>${D.pages.length.toLocaleString()}</b> pages found in <b>${T.length}</b> sections</span><span>Checked ${fmtFull(D.discovered_at)}</span>${D.saved_at?`<span>Page list saved ${fmtFull(D.saved_at)}</span>`:''}</div>`;
+ if(newN)h+=`<p class="notice info" style="margin-top:18px">${plural(newN,'new page')} since the last check ${newN==1?'is':'are'} marked <span class="tag new">New</span>. They're not in your saved list yet: tick them to include them.</p>`;
+ if(D.extra?.length)h+=`<p class="notice" style="margin-top:18px">${plural(D.extra.length,'page')} in your saved list ${D.extra.length==1?'was':'were'} not found this time (added by hand, or removed from the site): ${D.extra.slice(0,5).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).pathname)}</a>`).join(', ')}${D.extra.length>5?'…':''}</p>`;
+ h+=`<div class="reviewbar"><input type="search" placeholder="Search pages" value="${esc(NW.q)}" oninput="NW.q=this.value;filterList()" style="width:220px">
+  <button class="btn small" onclick="selAll(true)">Select all</button><button class="btn small" onclick="selAll(false)">Select none</button>
+  <label class="check">Runs per device <input type="number" min="1" max="5" value="${NW.runs}" style="width:68px" onchange="NW.runs=Math.max(1,Math.min(5,+this.value||2));updEst()"></label>
+  <span class="est" id="est"></span><span style="flex:1"></span>
+  <button class="btn" onclick="savePages(false)">Save page list</button><button class="btn primary" onclick="savePages(true)">Start audit</button></div>
+  ${noteN?`<p class="faint" style="margin:0 0 12px;font-size:14px">${plural(noteN,'page')} that redirect, return an error or aren't web pages start unticked.</p>`:''}
+  <div class="sections" id="plists">${T.map(S=>{const ks='s:'+S.s,multi=S.groups.length>1;
+   return `<details class="sx" data-k="${esc(ks)}" ${NW.open.has(ks)||T.length<=2?'open':''} ontoggle="NW.open[this.open?'add':'delete'](this.dataset.k)"><summary><input type="checkbox" data-sec="${esc(S.s)}" onclick="event.stopPropagation()" onchange="selSet(this,'section',this.dataset.sec)" aria-label="Select all of ${esc(secName(S.s))}"><span class="t">${esc(secName(S.s))}</span>${S.s!='Main pages'?`<span class="faint">${esc(S.s)}</span>`:''}${multi?`<span class="faint">${plural(S.groups.length,'sub-section')}</span>`:''}<span class="faint cnt" data-sec="${esc(S.s)}"></span><span class="chev">›</span></summary>
+   ${multi?`<div class="gxs">${S.groups.map(G=>{const kg='g:'+G.g;return `<details class="gx" data-k="${esc(kg)}" ${NW.open.has(kg)?'open':''} ontoggle="NW.open[this.open?'add':'delete'](this.dataset.k)"><summary><input type="checkbox" data-grp="${esc(G.g)}" onclick="event.stopPropagation()" onchange="selSet(this,'group',this.dataset.grp)" aria-label="Select all of ${esc(grpName(G.g,S.s))}"><span class="t">${esc(grpName(G.g,S.s))}</span>${G.g!=S.s?`<span class="faint">${esc(G.g)}</span>`:''}<span class="faint cnt" data-grp="${esc(G.g)}"></span><span class="chev">›</span></summary>${plist(G.ps,G.g)}</details>`}).join('')}</div>`:plist(S.ps,S.s=='Main pages'?'':S.s)}</details>`}).join('')}</div>
+  <details class="sx" style="margin-top:10px"><summary><span class="t">Add pages by hand</span><span class="chev">›</span></summary><div style="padding:0 16px 16px;display:grid;gap:10px">
+   <textarea id="addurls" rows="4" placeholder="One address per line, for pages the site doesn't link to"></textarea><div><button class="btn small" onclick="addByHand()">Add to the list</button></div>
+   ${(D.extra||[]).length?`<p class="muted" style="margin:0;font-size:14px">Added by hand: ${D.extra.map(u=>esc(new URL(u).pathname)).join(', ')}</p>`:''}</div></details>
+  <p class="faint" style="font-size:14px">Want this to run by itself? Save the page list, then <a href="#/schedules?host=${encodeURIComponent(D.host)}">set up a schedule</a>.</p></section>`;
+ return h}
+function updEst(){if(!NW.data)return;const n=NW.sel.size,runs=n*NW.runs*2,avg=S?.current?.avg_task_s||35,w=S?.workers||4;
+ const e=$('#est');if(e)e.innerHTML=`<b>${n.toLocaleString()}</b> of ${NW.data.pages.length.toLocaleString()} pages selected, <b>${runs.toLocaleString()}</b> runs, about <b>${dur(runs*avg/w)}</b>`;
+ for(const [attr,field] of [['sec','section'],['grp','group']])document.querySelectorAll(`input[data-${attr}]`).forEach(cb=>{const v=cb.dataset[attr],ps=NW.data.pages.filter(p=>p[field]==v),k=ps.filter(p=>NW.sel.has(p.url)).length;
+  cb.checked=k==ps.length;cb.indeterminate=k>0&&k<ps.length;const c=document.querySelector(`.cnt[data-${attr}="${CSS.escape(v)}"]`);if(c)c.textContent=`${k} of ${ps.length} selected`})}
+function selOne(cb){cb.checked?NW.sel.add(cb.dataset.u):NW.sel.delete(cb.dataset.u);cb.closest('li').classList.toggle('off',!cb.checked);updEst()}
+function selSet(cb,field,v){NW.data.pages.filter(p=>p[field]==v).forEach(p=>cb.checked?NW.sel.add(p.url):NW.sel.delete(p.url));syncBoxes()}
+function selAll(on){NW.data.pages.forEach(p=>{const li=document.querySelector(`li[data-path="${CSS.escape(p.path.toLowerCase())}"]`);if(!NW.q||(li&&!li.hidden))on?NW.sel.add(p.url):NW.sel.delete(p.url)});syncBoxes()}
+function syncBoxes(){document.querySelectorAll('input[data-u]').forEach(b=>{b.checked=NW.sel.has(b.dataset.u);b.closest('li').classList.toggle('off',!b.checked)});updEst()}
+function filterList(){const q=NW.q.toLowerCase();document.querySelectorAll('.plist li').forEach(li=>li.hidden=!!q&&!li.dataset.path.includes(q));
+ if(q)document.querySelectorAll('details.sx,details.gx').forEach(d=>{if(d.querySelector('.plist'))d.open=!!d.querySelector('.plist li:not([hidden])')})}
+function addByHand(){const lines=$('#addurls').value.split('\n').map(s=>s.trim()).filter(Boolean);let n=0;
+ for(let l of lines){if(!/^https?:\/\//i.test(l))l='https://'+l;try{const u=new URL(l);NW.sel.add(u.origin+(u.pathname.replace(/\/$/,'')||'/'));n++}catch{}}
+ $('#addurls').value='';savePages(false,`${plural(n,'page')} added and the list saved.`)}
+async function savePages(start,msg){const urls=[...NW.sel];
+ const r=await post(start?'/api/start':'/api/pagelist',{host:NW.data.host,urls,runs:NW.runs});
+ if(r.error)return alert(r.error);
+ if(start){go('#/audit/'+r.audit)}else{NW.data=null;NW.host=NW.host||r.host;lastVer=-1;await vNew(true);if(msg)alert(msg)}}
+
+/* ---------- COMPANIES view ---------- */
+let CO={text:'',follow:true,q:'',adding:{},flash:'',data:null};
+async function vCompanies(fresh){
+ if(!fresh&&document.activeElement?.closest('#coForm,.addsite,#coq'))return; // don't disturb typing
+ if(fresh&&route.p.q!=null)CO.q=route.p.q;
+ const D=CO.data=await get('/api/companies'),disc=S?.discovery||{};
+ const nSites=D.companies.reduce((n,c)=>n+c.sites.length,0)+D.loose.length;
+ let h=`<h2 style="font-size:28px">Companies</h2><p class="sub">Group the websites you track by company, your own and as many others as you like. Each website keeps its saved page list, schedules and audit history.</p>
+ <section class="panel" style="margin-bottom:24px"><h3>Add companies</h3><form id="coForm" class="sform" onsubmit="addCompanies(event)">
+  <textarea id="cotext" rows="5" aria-label="Companies to add" placeholder="One company per line: a name, then its websites&#10;Acme, acme.com, shop.acme.com&#10;Globex; www.globex.io&#10;example.org" oninput="CO.text=this.value">${esc(CO.text)}</textarea>
+  <p class="faint" style="margin:-6px 0 0;font-size:14px">Separate the parts with commas, tabs or semicolons, so two columns pasted from a spreadsheet work too. A line with only a website names the company after it. Pages are found for one website after another, in the background.</p>
+  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><label class="check"><input type="checkbox" ${CO.follow?'checked':''} onchange="CO.follow=this.checked"> Also follow links on every page (finds more pages, takes longer)</label><span style="flex:1"></span><button class="btn primary">Add companies</button></div></form>
+  ${CO.flash?`<p class="notice info" style="margin:14px 0 0">${esc(CO.flash)}</p>`:''}
+  ${disc.status=='running'?`<div class="prog"><span class="spin"></span><span>Finding pages of <b>${esc(disc.host||disc.site)}</b>: ${esc(disc.msg)}${disc.waiting?.length?`. ${plural(disc.waiting.length,'more website')} waiting`:''}</span></div>`:''}
+  ${D.recent.length?`<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:14px">Recently read (${D.recent.length})</summary><ul class="recent">${D.recent.map(r=>`<li class="${r.ok?'':'bad'}">${esc(r.host||r.site)}: ${esc(r.msg)} <span class="faint">${fmtT(r.at)}</span></li>`).join('')}</ul></details>`:''}
+ </section>`;
+ if(!D.companies.length&&!D.loose.length){$('#view').innerHTML=h+`<p class="muted">No companies yet. Add some above.</p>`;return}
+ h+=`<div class="tools"><input type="search" id="coq" placeholder="Search companies or websites" value="${esc(CO.q)}" oninput="CO.q=this.value;drawCos()"><span class="grow"></span><span class="faint">${plural(D.companies.length,'company','companies')}, ${plural(nSites,'website')}</span></div><div class="cos" id="cos"></div>`;
+ const sy=fresh?0:scrollY;$('#view').innerHTML=h;drawCos();scrollTo(0,sy)}
+function drawCos(){const D=CO.data,ql=CO.q.toLowerCase().trim();
+ const match=(name,sites)=>!ql||name.toLowerCase().includes(ql)||sites.some(x=>x.host.includes(ql));
+ const cards=D.companies.filter(c=>match(c.name,c.sites)).map(coCard);
+ if(D.loose.length&&match('without a company',D.loose))cards.push(coCard({id:null,name:'Websites without a company',sites:D.loose,problems:[],finding:[]}));
+ $('#cos').innerHTML=cards.join('')||'<p class="muted">No company or website matches.</p>'}
+const toAudit=x=>x.selected??x.found;
+function coCard(c){const D=CO.data,id=c.id;
+ const opts=`<option value="">Move to…</option>${D.companies.filter(o=>o.id!=id).map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}${id?'<option value="none">No company</option>':''}<option value="new">New company…</option>`;
+ const pages=c.sites.reduce((n,x)=>n+toAudit(x),0);
+ const sc4=(L,d)=>L?.devices?.[d]?`<div class="scs">${CATS.map(cc=>sc(L.devices[d][{performance:'perf',accessibility:'a11y',best_practices:'bp',seo:'seo'}[cc[0]]],cc[1]+', '+DN[d])).join('')}</div>`:'<span class="faint">–</span>';
+ return `<section class="co"><div class="co-h"><div><h3>${esc(c.name)}</h3><span class="faint" style="font-size:14px">${plural(c.sites.length,'website')}${c.sites.length?`, ${pages.toLocaleString()} pages to audit`:''}</span></div>
+  <div class="acts">${c.sites.length&&id?`<button class="btn small primary" onclick="auditCo(${id})">Audit all websites</button>`:''}${id?`<button class="btn small" onclick="CO.adding[${id}]=!CO.adding[${id}];drawCos()">Add a website</button><button class="btn small" onclick="renameCo(${id})">Rename</button><button class="btn small danger" onclick="removeCo(${id})">Remove</button>`:''}</div></div>
+  ${c.problems.length?`<div class="notice err">Couldn't read ${c.problems.map(p=>`<b>${esc(p.site)}</b>: ${esc(p.msg.replace(/^couldn't open \S+ /,''))}`).join('; ')}. Check the address and try again, or <a href="#/new" onclick="NW.manualOpen=true">paste its page addresses yourself</a>. <button class="link" onclick="clearProb(${id})">Dismiss</button></div>`:''}
+  ${c.finding.length?`<div class="prog" style="margin:0 20px 14px"><span class="spin"></span><span>Waiting to find pages of ${c.finding.map(esc).join(', ')}</span></div>`:''}
+  ${id&&(CO.adding[id]||(!c.sites.length&&!c.finding.length))?`<form class="addsite" onsubmit="addSite(event,${id})"><input type="text" placeholder="www.example.com" inputmode="url" required aria-label="Website for ${esc(c.name)}"><button class="btn small primary">Find its pages</button>${c.sites.length?`<button type="button" class="btn small" onclick="CO.adding[${id}]=false;drawCos()">Cancel</button>`:''}</form>`:''}
+  ${c.sites.length?`<div style="overflow-x:auto"><table class="t"><thead><tr><th>Website</th><th>Pages to audit</th><th>Last audit</th><th>Scores <span class="faint" style="font-weight:400">Perf, A11y, BP, SEO</span></th><th></th></tr></thead><tbody>${c.sites.map(x=>{const L=x.last;
+   return `<tr><td><a href="${esc(x.root||'https://'+x.host)}" target="_blank" rel="noopener" style="font-weight:600">${esc(x.host)}</a><div class="sec">Pages checked ${fmtT(x.discovered_at)}</div></td>
+   <td class="num">${x.selected!=null?`${x.selected.toLocaleString()} <span class="faint">of ${x.found.toLocaleString()}</span>`:`${x.found.toLocaleString()}<div class="sec">All found, list not saved</div>`}</td>
+   <td style="white-space:nowrap">${L?`<a href="#/audit/${L.id}">${fmtT(L.started||L.created)}</a><div class="sec">${esc(STATUS[L.status]||L.status)}</div>`:'<span class="faint">Never</span>'}</td>
+   <td>${L?.devices?DEVS.map(d=>`<div class="codev"><span class="faint">${DN[d]}</span>${sc4(L,d)}</div>`).join(''):'<span class="faint">–</span>'}</td>
+   <td><div class="acts"><a class="btn small" href="#/new?host=${encodeURIComponent(x.host)}">Review pages</a><button class="btn small" data-h="${esc(x.host)}" onclick="auditSite(this.dataset.h)">Start audit</button>
+   <select aria-label="Move ${esc(x.host)} to another company" data-h="${esc(x.host)}" onchange="moveSite(this)">${opts}</select><button class="btn small danger" data-h="${esc(x.host)}" onclick="removeSite(this.dataset.h)">Remove</button></div></td></tr>`}).join('')}</tbody></table></div>`:''}
+ </section>`}
+const coName=id=>CO.data.companies.find(c=>c.id==id)?.name||'';
+async function addCompanies(e){e.preventDefault();if(!CO.text.trim())return;
+ const r=await post('/api/companies/add',{text:CO.text,follow:CO.follow});if(r.error)return alert(r.error);
+ CO.text='';CO.flash=`Added ${plural(r.companies,'company','companies')}${r.sites?`. Finding pages for ${plural(r.sites,'website')}, one after another`:''}.`;vCompanies(true)}
+async function addSite(e,id){e.preventDefault();const v=e.target.querySelector('input').value.trim();if(!v)return;
+ const r=await post('/api/discover',{site:v,follow:CO.follow,company:coName(id)});if(r.error)return alert(r.error);CO.adding[id]=false;vCompanies(true)}
+async function renameCo(id){const n=prompt('New name for '+coName(id),coName(id));if(!n||!n.trim())return;const r=await post('/api/company/rename',{id,name:n});if(r.error)alert(r.error);vCompanies(true)}
+async function removeCo(id){if(!confirm(`Remove the company ${coName(id)}? Only the grouping goes: its websites, page lists, schedules and audits stay, under "Websites without a company".`))return;await post('/api/company/delete',{id});vCompanies(true)}
+async function clearProb(id){await post('/api/company/clear-problems',{id});vCompanies(true)}
+async function auditSite(h){const r=await post('/api/site/audit',{host:h});if(r.error)return alert(r.error.replace(/^bad request: /,''));go('#/audit/'+r.audit)}
+async function auditCo(id){const c=CO.data.companies.find(x=>x.id==id),n=c.sites.reduce((m,x)=>m+toAudit(x),0);
+ if(!confirm(`Audit all ${plural(c.sites.length,'website')} of ${c.name}? That's ${n.toLocaleString()} pages. The audits run one after another and show up in History.`))return;
+ const r=await post('/api/company/audit',{id});if(r.error)return alert(r.error);
+ if(r.skipped?.length)alert('Skipped: '+r.skipped.join('; '));if(r.audits?.length)go('#/audit/'+r.audits[0])}
+async function moveSite(sel){const v=sel.value;if(!v)return;let company=v=='none'?null:v=='new'?prompt('Name of the new company'):+v;
+ if(v=='new'&&!company?.trim()){sel.value='';return}
+ await post('/api/site/company',{host:sel.dataset.h,company});vCompanies(true)}
+async function removeSite(h){if(!confirm(`Remove ${h} from your saved websites? Its saved page list and its schedules are deleted. Its audits stay in History. This can't be undone.`))return;
+ await post('/api/site/delete',{host:h});vCompanies(true)}
+
+/* ---------- HISTORY view ---------- */
+let HI={pick:[]};
+async function vHistory(){const list=await get('/api/audits');
+ if(!list.length){$('#view').innerHTML=`<div class="empty"><h2>No audits yet</h2><p class="sub">Finished audits are listed here with their times, so you can compare them.</p><a class="btn primary" href="#/new">Find a site's pages</a></div>`;return}
+ const sy=scrollY;
+ $('#view').innerHTML=`<h2 style="font-size:28px">History</h2><p class="sub">Every audit, newest first. Tick two to compare them, or use <a href="#/compare">Compare</a> to pick by date.</p>
+ <div class="tools"><button class="btn primary" id="cmpBtn" onclick="go('#/compare?a='+HI.pick[0]+'&b='+HI.pick[1])" ${HI.pick.length==2?'':'disabled'}>Compare the two ticked</button><span class="faint" id="pickTxt">${HI.pick.length==2?'':'Tick two audits'}</span></div>
+ <div class="tablewrap"><table class="t"><thead><tr><th></th><th>Site</th><th>Started</th><th>Took</th><th>How</th><th>Pages</th><th>Mobile</th><th>Desktop</th><th>Status</th><th></th></tr></thead><tbody>
+ ${list.map(a=>{const took=a.started&&a.finished?(d0(a.finished)-d0(a.started))/1000:null;const avg=d=>a.devices[d]?CATS.map(c=>sc(a.devices[d][{performance:'perf',accessibility:'a11y',best_practices:'bp',seo:'seo'}[c[0]]],c[1])).join(''):'<span class="faint">–</span>';
+  return `<tr><td><input type="checkbox" aria-label="Pick audit ${a.id} to compare" ${HI.pick.includes(a.id)?'checked':''} onchange="pick(${a.id},this.checked)"></td>
+  <td><a href="#/audit/${a.id}" style="font-weight:600">${esc(a.host)}</a><div class="sec faint">Audit ${a.id}${a.company?`, ${esc(a.company)}`:''}</div></td>
+  <td style="white-space:nowrap">${fmtFull(a.started||a.created)}</td><td class="num">${dur(took)}</td><td>${trigName(a)}</td>
+  <td class="num">${a.pages.toLocaleString()}${a.site_pages&&a.site_pages!=a.pages?`<span class="faint"> of ${a.site_pages.toLocaleString()}</span>`:''}</td>
+  <td><div class="scs">${avg('mobile')}</div></td><td><div class="scs">${avg('desktop')}</div></td>
+  <td class="state ${a.status=='running'?'running':a.status=='failed'?'failed':''}">${esc(STATUS[a.status]||a.status)}</td>
+  <td><div class="acts">${['stopped','interrupted','failed'].includes(a.status)?`<button class="btn small" onclick="ctl('continue',${a.id})">Continue</button>`:''}${a.status=='queued'?`<button class="btn small" onclick="ctl('cancel',${a.id})">Remove</button>`:''}<a class="btn small" href="/export/${a.id}/summary.csv">CSV</a>${a.status!='running'?`<button class="btn small danger" onclick="delAudit(${a.id},'${esc(a.host)}')">Delete</button>`:''}</div></td></tr>`}).join('')}
+ </tbody></table></div><p class="faint" style="font-size:14px">Mobile and desktop columns are the average Performance, Accessibility, Best practices and SEO scores across the audit's pages.</p>`;scrollTo(0,sy)}
+function pick(id,on){HI.pick=HI.pick.filter(x=>x!=id);if(on)HI.pick.push(id);if(HI.pick.length>2)HI.pick.shift();
+ document.querySelectorAll('tbody input[type=checkbox]').forEach(b=>{const m=b.getAttribute('onchange').match(/pick\((\d+)/);b.checked=HI.pick.includes(+m[1])});
+ $('#cmpBtn').disabled=HI.pick.length!=2;$('#pickTxt').textContent=HI.pick.length==2?'':'Tick two audits'}
+async function delAudit(id,host){if(!confirm(`Delete audit ${id} of ${host}? Its scores, issues and Lighthouse reports are removed from this computer. This can't be undone.`))return;
+ const r=await post('/api/delete',{id});if(r.error)alert(r.error);HI.pick=HI.pick.filter(x=>x!=id);vHistory()}
+
+/* ---------- COMPARE view ---------- */
+let CM={dev:'mobile',onlyReal:true,metric:'performance',sec:'',open:null,view:{a:{},b:{}},list:null,note:''};
+const pad2=n=>String(n).padStart(2,'0');
+const dayKey=t=>`${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+const atOf=x=>d0(x.started||x.created);
+const byId=id=>CM.list.find(x=>x.id==id);
+const ofHost=h=>CM.list.filter(x=>x.host==h);   // newest first
+const hostLabel=h=>{const c=CM.list.find(x=>x.host==h)?.company;return c?`${c}: ${h}`:h};
+const goCmp=(a,b)=>go(`#/compare?a=${a}&b=${b}`);
+const tod=t=>t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+async function vCompare(fresh){
+ if(!fresh&&CM.hash==location.hash&&(CM.data||CM.loading))return;
+ CM.list=(await get('/api/audits')).filter(x=>x.devices.mobile||x.devices.desktop);
+ const L=CM.list;
+ if(L.length<2){$('#view').innerHTML=`<div class="empty"><h2>Two audits are needed to compare</h2><p class="sub">Run the same site again later (or schedule it), or audit another site.</p><a class="btn primary" href="#/new">Start an audit</a></div>`;return}
+ let a=+route.p.a,b=+route.p.b;
+ if(!byId(a)||!byId(b)||a==b){const cnt={};L.forEach(x=>cnt[x.host]=(cnt[x.host]||0)+1);const h=L.find(x=>cnt[x.host]>1)?.host;
+  if(h){const hs=ofHost(h);a=hs[1].id;b=hs[0].id}else{b=L[0].id;a=L.find(x=>x.host!=L[0].host).id}
+  history.replaceState(null,'',`#/compare?a=${a}&b=${b}`);route=parseHash()}
+ CM.a=a;CM.b=b;CM.hash=location.hash;CM.mode=byId(a).host==byId(b).host?'site':'sites';
+ for(const s of ['a','b']){const x=byId(CM[s]);if(CM.view[s].id!=x.id){const t=atOf(x);CM.view[s]={id:x.id,y:t.getFullYear(),m:t.getMonth(),day:dayKey(t)}}}
+ $('#view').innerHTML=`<h2 style="font-size:28px">Compare</h2><p class="sub">The same site at two times (say 9:00 against 17:00), or two different sites side by side.</p><div id="pick"></div><div id="cmp"><p class="muted">Loading…</p></div>`;
+ drawPick();CM.data=null;CM.loading=true;
+ try{const data=await get(`/api/compare?a=${a}&b=${b}`);if(CM.hash!=location.hash)return;CM.data=data}finally{CM.loading=false}
+ CM.sec='';drawCompare()}
+
+function drawPick(){const A=byId(CM.a),site=CM.mode=='site';
+ const multi=[...new Set(CM.list.map(x=>x.host))].filter(h=>ofHost(h).length>1);
+ let h=`<div class="tools"><div class="seg" role="group" aria-label="What to compare">${[['site','Same site over time'],['sites','Site against site']].map(([v,l])=>`<button aria-pressed="${CM.mode==v}" onclick="setMode('${v}')">${l}</button>`).join('')}</div>`;
+ if(site)h+=`<label class="check">Site <select onchange="pickHost(this.value)" aria-label="Site">${multi.map(x=>`<option value="${esc(x)}" ${x==A.host?'selected':''}>${esc(hostLabel(x))}</option>`).join('')}</select></label>`;
+ h+=`</div><div class="quick">`+(site?`<span class="muted" style="font-size:14px">Quick picks:</span>${[['prev','Latest against previous'],['1','Against a day earlier'],['7','Against a week earlier'],['30','Against a month earlier']].map(([k,l])=>`<button class="btn small" onclick="quick('${k}')">${l}</button>`).join('')}`
+  :`<button class="btn small" onclick="quickSites()">Latest audit of each site</button>`)+`</div>`;
+ if(CM.note)h+=`<p class="notice info">${esc(CM.note)}</p>`;
+ h+=`<div class="slots">${slot('a')}${slot('b')}</div>`;
+ $('#pick').innerHTML=h}
+function slot(s){const x=byId(CM[s]),t=atOf(x),site=CM.mode=='site',open=CM.open==s;
+ const role=site?(s=='a'?'Before':'After'):(s=='a'?'Site A':'Site B');
+ const hosts=[...new Set(CM.list.map(y=>y.host))];
+ return `<section class="slot ${s}"><div class="slot-h"><span><span class="sw ${s}"></span><b>${role}</b></span><button class="btn small" onclick="CM.open=CM.open=='${s}'?null:'${s}';drawPick()" aria-expanded="${open}">${open?'Done':'Pick another time'}</button></div>
+  ${site?'':`<label class="f" style="margin-top:10px">Site<select onchange="slotHost('${s}',this.value)">${hosts.map(hh=>`<option value="${esc(hh)}" ${hh==x.host?'selected':''}>${esc(hostLabel(hh))}</option>`).join('')}</select></label>`}
+  <div class="when">${t.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:'numeric'})}, ${tod(t)}</div>
+  <div class="muted" style="font-size:14px">${site?'':`<b>${esc(x.host)}</b>, `}${trigName(x)}, ${plural(x.pages,'page')}, audit ${x.id}${x.status!='done'?`, ${esc((STATUS[x.status]||x.status).toLowerCase())}`:''}</div>
+  ${open?cal(s):''}</section>`}
+const monthNo=t=>t.getFullYear()*12+t.getMonth();
+function cal(s){const v=CM.view[s],L=ofHost(byId(CM[s]).host),days={};
+ L.forEach(x=>{const k=dayKey(atOf(x));(days[k]=days[k]||[]).push(x)});
+ const first=new Date(v.y,v.m,1),lead=(first.getDay()+6)%7,n=new Date(v.y,v.m+1,0).getDate(),cur=v.y*12+v.m;
+ const ms=L.map(x=>monthNo(atOf(x))),today=dayKey(new Date());
+ let g=['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span class="dow">${d}</span>`).join('')+'<span></span>'.repeat(lead);
+ for(let i=1;i<=n;i++){const k=dayKey(new Date(v.y,v.m,i)),xs=days[k];
+  g+=xs?`<button class="d ${k==today?'today':''}" aria-pressed="${v.day==k}" onclick="CM.view.${s}.day='${k}';drawPick()" aria-label="${new Date(v.y,v.m,i).toDateString()}, ${plural(xs.length,'audit')}">${i}<i>${xs.length>1?xs.length:'•'}</i></button>`
+   :`<span class="d ${k==today?'today':''}">${i}</span>`}
+ const xs=(days[v.day]||[]).slice().sort((p,q)=>atOf(p)-atOf(q));
+ return `<div class="cal"><div class="mh"><button class="btn small" ${ms.some(m=>m<cur)?'':'disabled'} onclick="calMove('${s}',-1)" aria-label="Earlier month with audits">‹</button><span>${first.toLocaleDateString([], {month:'long',year:'numeric'})}</span><button class="btn small" ${ms.some(m=>m>cur)?'':'disabled'} onclick="calMove('${s}',1)" aria-label="Later month with audits">›</button></div>
+  <div class="grid">${g}</div>
+  ${xs.length?`<div class="times">${xs.map(x=>`<button class="chip" aria-pressed="${x.id==CM[s]}" onclick="choose('${s}',${x.id})"><b>${tod(atOf(x))}</b>${trigName(x)}, ${plural(x.pages,'page')}</button>`).join('')}</div>`
+   :`<p class="faint" style="font-size:14px;margin:12px 0 0">Days with audits are highlighted. Pick one to see its times.</p>`}</div>`}
+function calMove(s,dir){const v=CM.view[s],cur=v.y*12+v.m;const ms=[...new Set(ofHost(byId(CM[s]).host).map(x=>monthNo(atOf(x))))].sort((a,b)=>a-b);
+ const nx=dir<0?ms.filter(m=>m<cur).pop():ms.find(m=>m>cur);if(nx==null)return;v.y=Math.floor(nx/12);v.m=nx%12;v.day='';drawPick()}
+function choose(s,id){const a=s=='a'?id:CM.a,b=s=='b'?id:CM.b;if(a==b)return alert('That audit is already on the other side.');CM.note='';CM.open=s;goCmp(a,b)}
+function pickHost(h){const hs=ofHost(h);CM.note='';goCmp(hs[1].id,hs[0].id)}
+function slotHost(s,h){const hs=ofHost(h),other=s=='a'?CM.b:CM.a,id=(hs.find(x=>x.id!=other)||hs[0]).id;CM.note='';s=='a'?goCmp(id,CM.b):goCmp(CM.a,id)}
+function setMode(m){const A=byId(CM.a);CM.note='';
+ if(m=='site'){const hs=ofHost(A.host);if(hs.length<2){const h=[...new Set(CM.list.map(x=>x.host))].find(x=>ofHost(x).length>1);if(!h)return alert('No site has two audits yet.');return pickHost(h)}goCmp(hs[1].id,hs[0].id)}
+ else{const o=CM.list.find(x=>x.host!=A.host);if(!o)return alert(`Only ${A.host} has been audited so far. Audit another site first.`);goCmp(ofHost(A.host)[0].id,o.id)}}
+function quick(k){const hs=ofHost(byId(CM.b).host),b=hs[0];
+ if(k=='prev')return(CM.note='',goCmp(hs[1].id,b.id));
+ const days=+k,target=atOf(b)-days*864e5,a=hs.slice(1).reduce((p,x)=>Math.abs(atOf(x)-target)<Math.abs(atOf(p)-target)?x:p);
+ const off=Math.abs(atOf(a)-target)/864e5;
+ CM.note=off>Math.max(.25,days*.2)?`There's no audit ${days==1?'a day':days==7?'a week':'a month'} before the latest one, so the closest is used: ${fmtFull(a.started||a.created)}.`:'';
+ goCmp(a.id,b.id)}
+function quickSites(){CM.note='';goCmp(ofHost(byId(CM.a).host)[0].id,ofHost(byId(CM.b).host)[0].id)}
+
+function deltaCell(dv,noise,lowerBetter){if(dv==null)return '<span class="delta same">–</span>';const good=lowerBetter?dv<0:dv>0;
+ return Math.abs(dv)<noise?`<span class="delta same" title="Within normal run-to-run variation">${dv>0?'+':''}${+dv.toFixed(1)}</span>`:`<span class="delta ${good?'up':'down'}">${good?'▲':'▼'} ${dv>0?'+':''}${+dv.toFixed(1)}</span>`}
+const LABMIN={fcp:100,lcp:100,si:100,tbt:50,cls:.01};
+const labReal=(k,a,b)=>a!=null&&b!=null&&Math.abs(b-a)>=LABMIN[k]&&Math.abs(b-a)>=.1*Math.abs(a);
+function labDelta(k,a,b){if(a==null||b==null)return '<span class="delta same">–</span>';const dv=b-a;if(mfmt(k,Math.abs(dv))==mfmt(k,0))return '<span class="delta same">0</span>';const txt=(dv>0?'+':dv<0?'−':'')+mfmt(k,Math.abs(dv));
+ return labReal(k,a,b)?`<span class="delta ${dv<0?'up':'down'}" title="${dv<0?'Faster, better':'Slower, worse'}">${dv<0?'▲':'▼'} ${txt}</span>`:`<span class="delta same" title="Small change, within normal variation">${txt}</span>`}
+const kdelta=(k,a,b,n)=>isLab(k)?labDelta(k,a,b):deltaCell(a==null||b==null?null:b-a,n);
+function dumbbell(av,bv,label){if(av==null&&bv==null)return '<span></span>';
+ const lo=Math.min(av??bv,bv??av),hi=Math.max(av??bv,bv??av);
+ return `<div class="db" role="img" aria-label="${esc(label)}: ${av==null?'none':Math.round(av)} and ${bv==null?'none':Math.round(bv)}" data-tip="${esc(`<b>${label}</b><br>${av==null?'–':Math.round(av)} and ${bv==null?'–':Math.round(bv)}`)}">
+  <span class="trk"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:90%"></span>
+  <span class="span" style="left:${lo}%;width:${hi-lo}%"></span>
+  ${av!=null?`<span class="pt a" style="left:${av}%"></span>`:''}${bv!=null?`<span class="pt b" style="left:${bv}%"></span>`:''}</div>`}
+function bands(X,k,d){const c={good:0,avg:0,poor:0};X.pages.forEach(p=>{const v=p.dev[d]?.[k];if(v!=null)c[ktone(k,v,d)]++});return c}
+function drawCompare(){const C=CM.data;if(C.error){$('#cmp').innerHTML=`<p class="notice err">${esc(C.error)}</p>`;return}
+ const A=C.a,B=C.b,d=CM.dev,n=C.noise,site=C.same_site,k=CM.metric,dn=DN[d].toLowerCase();
+ const nm=i=>site?(i?'After':'Before'):esc((i?B:A).audit.host);
+ const sw=i=>`<span class="sw ${i?'b':'a'}"></span>`;
+ let h=`<div class="tools">${segC('dev',DEVS.map(x=>[x,DN[x]]),d,'Device')}<label class="check">Measure <select onchange="CM.metric=this.value;drawCompare()">${Object.keys(KLABEL).map(x=>`<option value="${x}" ${x==k?'selected':''}>${KNAME[x]}</option>`).join('')}</select></label>
+  <label class="check"><input type="checkbox" ${CM.onlyReal?'checked':''} onchange="CM.onlyReal=this.checked;drawCompare()"> Only real changes</label></div>`;
+ // averages and lab medians
+ h+=`<div class="cmpgrid"><section class="panel"><h3>Average scores, ${dn}</h3>
+  <div class="legend" style="margin:0 0 6px"><span>${sw(0)}${nm(0)}</span><span>${sw(1)}${nm(1)}</span></div>
+  ${CATS.map(c=>{const av=A.summary[d].avg[c[0]],bv=B.summary[d].avg[c[0]];return `<div class="dumb"><span>${c[1]}</span>${dumbbell(av,bv,c[1])}<span class="num">${av==null?'–':Math.round(av)} → ${bv==null?'–':Math.round(bv)} ${deltaCell(av==null||bv==null?null:bv-av,n)}</span></div>`}).join('')}
+  <p class="faint" style="font-size:13px;margin:14px 0 0">Changes under ${n} points are normal run-to-run variation and shown in grey. Pages with results: ${A.audited} and ${B.audited}.</p></section>
+ <section class="panel"><h3>Lab metrics of the median page, ${dn}</h3><table class="avgt"><thead><tr><th></th><th>${sw(0)}${nm(0)}</th><th>${sw(1)}${nm(1)}</th><th>Change</th></tr></thead><tbody>
+  ${METS.map(([m,l,name])=>{const av=A.summary[d].lab_med?.[m],bv=B.summary[d].lab_med?.[m];return `<tr><td title="${name}">${l}</td><td>${mc(m,av,d)}</td><td>${mc(m,bv,d)}</td><td>${labDelta(m,av,bv)}</td></tr>`}).join('')}</tbody></table>
+  <p class="faint" style="font-size:13px;margin:12px 0 0">Lower is better. Changes under 10% are shown in grey.</p></section></div>`;
+ // spread and real users
+ h+=`<div class="cmpgrid"><section class="panel"><h3>How pages do on ${esc(KNAME[k])}, ${dn}</h3>${[A,B].map((X,i)=>{const c=bands(X,k,d),t=c.good+c.avg+c.poor||1;
+   return `<div class="labrow" style="grid-template-columns:minmax(80px,170px) 1fr 150px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sw(i)}${nm(i)}</span><div class="stack" data-tip="${esc(`${c.good} good, ${c.avg} need work, ${c.poor} poor`)}">${c.good?`<i class="g" style="width:${100*c.good/t}%"></i>`:''}${c.avg?`<i class="a" style="width:${100*c.avg/t}%"></i>`:''}${c.poor?`<i class="p" style="width:${100*c.poor/t}%"></i>`:''}</div><span class="n">${Math.round(100*c.good/t)}% good, ${Math.round(100*c.poor/t)}% poor</span></div>`}).join('')}
+  <div class="legend"><span><i class="tile good"></i>Good</span><span><i class="tile avg"></i>Needs work</span><span><i class="tile poor"></i>Poor</span></div></section>
+ <section class="panel"><h3>Real users, last 28 days</h3>${[A,B].map((X,i)=>{const o=X.summary[d].origin;return `<div class="real" style="margin-bottom:12px"><div class="row" style="grid-template-columns:150px 1fr"><span>${sw(i)}${nm(i)}</span><div>${o?`<span class="cwv ${o.passes==null?'na':o.passes?'pass':'fail'}">${o.passes==null?'Not enough data':o.passes?'Passed':'Failed'}</span><div class="vals">${['LCP','INP','CLS'].filter(q=>o[q]).map(q=>`<span>${q} <b class="${o[q].cat}">${fmtF(q,o[q].v)}</b></span>`).join('')}</div>`:'<span class="cwv na">No data</span>'}</div></div></div>`}).join('')}
+  <p class="faint" style="font-size:13px;margin:0">${site?'This is a 28-day rolling average, so two audits on the same day show the same values. Compare lab scores for same-day changes.':'Whole-site data from Chrome users for each site.'}</p></section></div>`;
+ // by section (same site) or weakest pages (two sites)
+ if(site){h+=`<section style="margin-bottom:28px"><h2>By section</h2><p class="sub">Median page of each section and sub-section on ${esc(KNAME[k])}, ${dn}.</p><div class="tablewrap"><table class="t"><thead><tr><th>Section</th><th>Pages</th><th>${sw(0)}Before</th><th>${sw(1)}After</th><th>Change</th></tr></thead><tbody>${bySection(C,d,k)}</tbody></table></div></section>`}
+ else h+=`<div class="cmp3">${[A,B].map((X,i)=>weakest(X,i,k,d)).join('')}</div>`;
+ // issues
+ const iss=C.issues.filter(i=>!CM.onlyReal||Math.abs(i.share_b-i.share_a)>=5||i.new_pages||i.fixed_pages).slice(0,25);
+ h+=`<section style="margin-bottom:28px"><h2>Issues</h2><p class="sub">Share of audited pages with each issue.</p><div class="tablewrap"><table class="t"><thead><tr><th>Issue</th><th>Category</th><th>${sw(0)}${nm(0)}</th><th>${sw(1)}${nm(1)}</th>${site?'<th>New on</th><th>Fixed on</th>':''}</tr></thead><tbody>
+  ${iss.map(i=>`<tr><td>${md(i.title)}</td><td><span class="cat">${esc(CATNAME[i.category]||i.category)}</span></td><td class="num">${i.share_a}%</td><td class="num">${i.share_b}% ${deltaCell(i.share_b-i.share_a,5,true)}</td>${site?`<td class="num">${i.new_pages?plural(i.new_pages,'page'):'–'}</td><td class="num">${i.fixed_pages?plural(i.fixed_pages,'page'):'–'}</td>`:''}</tr>`).join('')||`<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">No issue changed by 5 points or more.</td></tr>`}</tbody></table></div></section>`;
+ // pages
+ h+=`<section><h2>${site?'Pages':'Pages with the same path on both sites'}</h2><div id="cpages"></div></section>`;
+ $('#cmp').innerHTML=h;drawCmpPages()}
+function segC(name,opts,cur,label){return `<div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button aria-pressed="${v==cur}" onclick="CM.${name}='${v}';drawCompare()">${l}</button>`).join('')}</div>`}
+function bySection(C,d,k){const T=tree(C.pages),n=C.noise;
+ const line=(rs,name,path,lvl)=>{const a=median(rs.map(r=>r.dev[d][k].a)),b=median(rs.map(r=>r.dev[d][k].b));
+  return `<tr class="${lvl?'sub':''}"><td ${lvl?'style="padding-left:38px"':''}>${lvl?esc(name):`<b>${esc(name)}</b>`}${path?` <span class="faint" style="font-size:13px">${esc(path)}</span>`:''}</td><td class="num">${rs.length}</td><td>${vcell(k,a,d)}</td><td>${vcell(k,b,d)}</td><td>${kdelta(k,a,b,n)}</td></tr>`};
+ return T.map(S=>line(S.ps,secName(S.s),S.s=='Main pages'?'':S.s,0)+(S.groups.length>1?S.groups.map(G=>line(G.ps,grpName(G.g,S.s),'',1)).join(''):'')).join('')
+  ||'<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">No pages were audited in both.</td></tr>'}
+function weakest(X,i,k,d){const ps=X.pages.filter(p=>p.dev[d]?.[k]!=null).sort((p,q)=>isLab(k)?q.dev[d][k]-p.dev[d][k]:p.dev[d][k]-q.dev[d][k]).slice(0,8);
+ return `<section class="panel"><h3><span class="sw ${i?'b':'a'}"></span>${esc(X.audit.host)}: weakest pages on ${esc(KNAME[k])}</h3>${ps.length?`<ol class="common">${ps.map(p=>`<li style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span><a href="${esc(p.url)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(p.path)}</a><span class="faint" style="font-size:13px"> ${esc(placeName(p))}</span></span>${vcell(k,p.dev[d][k],d)}</li>`).join('')}</ol>`:'<p class="muted" style="margin:0">No results.</p>'}</section>`}
+function drawCmpPages(){const C=CM.data,d=CM.dev,n=C.noise,k=CM.metric;
+ const real=r=>CATS.some(c=>Math.abs(r.dev[d][c[0]].delta??0)>=n)||METS.some(m=>labReal(m[0],r.dev[d][m[0]].a,r.dev[d][m[0]].b));
+ const T=tree(C.pages);
+ const rows=C.pages.filter(r=>inSec(r,CM.sec)&&(!CM.onlyReal||real(r))).sort((x,y)=>Math.abs(y.dev[d][k].delta??0)-Math.abs(x.dev[d][k].delta??0));
+ const cell=(x,m)=>`<div class="pc"><span class="num">${kfmt(m,x[m].a)} → ${kfmt(m,x[m].b)}</span>${kdelta(m,x[m].a,x[m].b,n)}</div>`;
+ $('#cpages').innerHTML=`<p class="sub">${plural(C.pages.length,'page')} in both${C.only_a.length?`, ${C.only_a.length} only in the first`:''}${C.only_b.length?`, ${C.only_b.length} only in the second`:''}. Sorted by the biggest change in ${esc(KNAME[k])}.</p>
+  <div class="tools"><select aria-label="Section" onchange="CM.sec=this.value;drawCmpPages()">${secOptions(T,CM.sec)}</select><span class="grow"></span><span class="faint">${rows.length} shown</span></div>
+  <div class="tablewrap"><table class="t pages"><thead><tr><th>Page</th>${[...CATS.map(c=>[c[0],c[2]]),...METS.map(m=>[m[0],m[1]])].map(([m,l])=>`<th title="${esc(KNAME[m])}">${l}</th>`).join('')}</tr></thead><tbody>
+  ${rows.slice(0,300).map(r=>{const x=r.dev[d];return `<tr><td><div class="path"><a href="${esc(r.url_b)}" target="_blank" rel="noopener">${esc(r.key.startsWith('http')?new URL(r.key).pathname:r.key)}</a></div><div class="sec">${esc(placeName(r))}</div></td>${[...CATS.map(c=>c[0]),...METS.map(m=>m[0])].map(m=>`<td>${cell(x,m)}</td>`).join('')}</tr>`}).join('')
+   ||`<tr><td colspan="10" class="muted" style="text-align:center;padding:24px">${C.pages.length?`No page changed enough to count. Untick “Only real changes” to see all.`:'No page paths match between these two audits.'}</td></tr>`}</tbody></table></div>
+  ${C.only_b.length?`<p class="muted" style="font-size:14px">Only in the second: ${C.only_b.slice(0,10).map(u=>esc(new URL(u).pathname)).join(', ')}${C.only_b.length>10?'…':''}</p>`:''}
+  ${C.only_a.length?`<p class="muted" style="font-size:14px">Only in the first: ${C.only_a.slice(0,10).map(u=>esc(new URL(u).pathname)).join(', ')}${C.only_a.length>10?'…':''}</p>`:''}`}
+
+/* ---------- SCHEDULES view ---------- */
+const WD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],WS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const ORD={1:'first',2:'second',3:'third',4:'fourth','-1':'last'};
+const ordDay=n=>n==-1?'last day':n+(n%10==1&&n!=11?'st':n%10==2&&n!=12?'nd':n%10==3&&n!=13?'rd':'th');
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function describe(r){if(r.every=='hours')return `Every ${plural(r.hours,'hour')}`;const at=' at '+andList([...r.times].sort());
+ if(r.every=='daily')return 'Every day'+at;
+ if(r.every=='weekly'){const w=[...r.weekdays].sort().join();return (w=='0,1,2,3,4'?'Weekdays':w=='5,6'?'Weekends':w=='0,1,2,3,4,5,6'?'Every day':r.weekdays.length==1?'Every '+WD[r.weekdays[0]]:andList([...r.weekdays].sort().map(i=>WS[i])))+at}
+ return (r.month_mode=='nth'?`Monthly on the ${ORD[r.nth]} ${WD[r.nth_weekday]}`:`Monthly on the ${ordDay(r.monthday)}`)+at}
+const blankRule=()=>({every:'daily',times:['09:00'],weekdays:[0,1,2,3,4],month_mode:'date',monthday:1,nth:1,nth_weekday:0,hours:24,skip_busy:true});
+let SC={form:null,list:[],sites:[]};
+async function vSchedules(fresh){
+ const [list,sites]=await Promise.all([get('/api/schedules'),get('/api/sites')]);SC.list=list;SC.sites=sites;
+ if(!fresh&&$('#schedForm')){$('#slist').innerHTML=schedList();return}
+ if(!SC.form||(!SC.form.id&&route.p.host&&SC.form.host!=route.p.host&&fresh))SC.form={host:route.p.host||sites[0]?.host||'',name:'',runs:2,enabled:1,rule:blankRule()};
+ $('#view').innerHTML=`<h2 style="font-size:28px">Schedules</h2><p class="sub">Audits that start by themselves. Each start re-reads the site first, flags new pages, then audits your saved page list.</p>
+ <section class="panel" style="margin-bottom:24px"><h3>${SC.form.id?'Edit schedule':'New schedule'}</h3><div id="sform"></div></section><div id="slist">${schedList()}</div>
+ <p class="notice info" style="margin-top:24px">Schedules run while this app is open. A start missed because the app was closed happens as soon as it opens again. To keep it running in the background after every restart, double-click <code>start_at_login.command</code> in the tool's folder (and <code>stop_at_login.command</code> to undo).</p>`;
+ drawSchedForm()}
+function drawSchedForm(){const f=SC.form,r=f.rule,el=$('#sform');if(!el)return;
+ if(!SC.sites.length){el.innerHTML=`<p class="muted" style="margin:0">Save a site's page list first: <a href="#/new">find a site's pages</a>.</p>`;return}
+ const opt=(v,l,cur)=>`<option value="${v}" ${v==cur?'selected':''}>${l}</option>`;
+ el.innerHTML=`<form class="sform" id="schedForm" onsubmit="saveSched(event)">
+ <div class="form">
+  <label class="f">Site<select ${f.id?'disabled':''} onchange="SC.form.host=this.value">${SC.sites.map(s=>opt(esc(s.host),esc(s.host),esc(f.host))).join('')}</select></label>
+  <label class="f">Name, optional<input type="text" value="${esc(f.name||'')}" placeholder="Morning check" maxlength="60" oninput="SC.form.name=this.value"></label>
+  <label class="f">Repeat<select onchange="SC.form.rule.every=this.value;drawSchedForm()">${[['daily','Every day'],['weekly','On chosen weekdays'],['monthly','Every month'],['hours','Every few hours']].map(([v,l])=>opt(v,l,r.every)).join('')}</select></label>
+  <label class="f">Runs per device<input type="number" min="1" max="5" value="${f.runs}" style="width:90px" oninput="SC.form.runs=+this.value"></label>
+ </div>
+ ${r.every=='weekly'?`<div class="frow"><span class="fl">On</span><div class="wdays" role="group" aria-label="Weekdays">${WS.map((d,i)=>`<button type="button" aria-pressed="${r.weekdays.includes(i)}" onclick="toggleWd(${i})" aria-label="${WD[i]}">${d}</button>`).join('')}</div>
+   <button type="button" class="link" onclick="SC.form.rule.weekdays=[0,1,2,3,4];drawSchedForm()">Weekdays</button><button type="button" class="link" onclick="SC.form.rule.weekdays=[5,6];drawSchedForm()">Weekends</button></div>`:''}
+ ${r.every=='monthly'?`<div class="frow"><span class="fl">On</span>
+   <label class="check"><input type="radio" name="mm" ${r.month_mode=='date'?'checked':''} onchange="SC.form.rule.month_mode='date';drawSchedForm()"> day</label>
+   <select aria-label="Day of the month" ${r.month_mode=='date'?'':'disabled'} onchange="SC.form.rule.monthday=+this.value;drawSchedForm()">${[...Array(31)].map((_,i)=>opt(i+1,i+1,r.monthday)).join('')}${opt(-1,'Last day',r.monthday)}</select>
+   <span class="faint">or</span>
+   <label class="check"><input type="radio" name="mm" ${r.month_mode=='nth'?'checked':''} onchange="SC.form.rule.month_mode='nth';drawSchedForm()"> the</label>
+   <select aria-label="Which week" ${r.month_mode=='nth'?'':'disabled'} onchange="SC.form.rule.nth=+this.value;schedPreview()">${[1,2,3,4,-1].map(x=>opt(x,ORD[x],r.nth)).join('')}</select>
+   <select aria-label="Weekday" ${r.month_mode=='nth'?'':'disabled'} onchange="SC.form.rule.nth_weekday=+this.value;schedPreview()">${WD.map((d,i)=>opt(i,d,r.nth_weekday)).join('')}</select>
+   ${r.month_mode=='date'&&r.monthday>28?`<span class="faint" style="font-size:14px">Shorter months run on their last day.</span>`:''}</div>`:''}
+ ${r.every=='hours'?`<div class="frow"><span class="fl">Every</span><input type="number" min="1" max="168" value="${r.hours}" style="width:90px" aria-label="Hours" oninput="SC.form.rule.hours=+this.value;schedPreview()"> hours, counted from each start</div>`
+  :`<div class="frow"><span class="fl">At</span><div class="timelist">${r.times.map((t,i)=>`<span class="tm"><input type="time" value="${esc(t)}" aria-label="Start time ${i+1}" onchange="SC.form.rule.times[${i}]=this.value;schedPreview()">${r.times.length>1?`<button type="button" class="x" onclick="SC.form.rule.times.splice(${i},1);drawSchedForm()" aria-label="Remove ${esc(t)}">×</button>`:''}</span>`).join('')}${r.times.length<12?`<button type="button" class="btn small" onclick="addTime()">Add another time</button>`:''}</div></div>`}
+ <label class="check"><input type="checkbox" ${r.skip_busy?'checked':''} onchange="SC.form.rule.skip_busy=this.checked"> Skip a start while this site's previous audit is still running</label>
+ <p class="preview" id="spreview">Working out the next starts…</p>
+ <div style="display:flex;gap:10px"><button class="btn primary">${f.id?'Save changes':'Add schedule'}</button>${f.id?`<button class="btn" type="button" onclick="SC.form=null;vSchedules(true)">Cancel</button>`:''}</div></form>`;
+ schedPreview()}
+function toggleWd(i){const w=SC.form.rule.weekdays,j=w.indexOf(i);if(j>=0){if(w.length>1)w.splice(j,1)}else w.push(i);drawSchedForm()}
+function addTime(){const t=SC.form.rule.times,last=t[t.length-1]||'09:00',h=(+last.split(':')[0]+8)%24;t.push(`${pad2(h)}:${last.split(':')[1]}`);drawSchedForm()}
+let pvT=null;
+function schedPreview(){clearTimeout(pvT);pvT=setTimeout(async()=>{const r=await post('/api/schedule/preview',{rule:SC.form.rule});const el=$('#spreview');
+ if(el&&r.upcoming)el.innerHTML=`<b>${esc(describe(r.rule))}</b>. Next starts: ${r.upcoming.slice(0,4).map(fmtShort).join(', ')}`},200)}
+function schedList(){const list=SC.list;return list.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Schedule</th><th>When</th><th>Next starts</th><th>Last start</th><th>Runs</th><th>On</th><th></th></tr></thead><tbody>${list.map(s=>`<tr>
+ <td><b>${esc(s.name||s.host)}</b>${s.name?`<div class="sec">${esc(s.host)}</div>`:''}${s.note?`<div class="sec" style="color:var(--poor-t)">${esc(s.note)}</div>`:''}</td>
+ <td>${esc(describe(s.rule))}${s.rule.skip_busy?'':'<div class="sec">Starts even while the last audit runs</div>'}</td>
+ <td style="white-space:nowrap">${s.enabled?(s.upcoming.map(fmtFull).join('<br>')||'–'):'<span class="faint">Off</span>'}</td>
+ <td style="white-space:nowrap">${s.last_run?fmtFull(s.last_run):'<span class="faint">Never</span>'}${s.last_audit?` <a href="#/audit/${s.last_audit}">Open</a>`:''}</td><td class="num">${s.runs}</td>
+ <td><input type="checkbox" aria-label="Schedule on" ${s.enabled?'checked':''} onchange="toggleSched(${s.id},this.checked)"></td>
+ <td><div class="acts"><button class="btn small" onclick="runSched(${s.id})">Start now</button><button class="btn small" onclick="editSched(${s.id})">Edit</button><button class="btn small danger" onclick="delSched(${s.id})">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`
+ :`<p class="muted">No schedules yet.</p>`}
+function editSched(id){const s=SC.list.find(x=>x.id==id);SC.form={id:s.id,host:s.host,name:s.name||'',runs:s.runs,enabled:s.enabled,rule:JSON.parse(JSON.stringify(s.rule))};vSchedules(true);scrollTo(0,0)}
+async function saveSched(ev){ev.preventDefault();const f=SC.form;
+ const r=await post('/api/schedule',{id:f.id,host:f.host,name:f.name,runs:f.runs,enabled:f.id?f.enabled:1,rule:f.rule});if(r.error)return alert(r.error);SC.form=null;vSchedules(true)}
+async function toggleSched(id,on){const s=SC.list.find(x=>x.id==id);await post('/api/schedule',{id,host:s.host,name:s.name,runs:s.runs,enabled:on,rule:s.rule});vSchedules(false)}
+async function delSched(id){if(!confirm('Delete this schedule? Audits it already ran stay in History.'))return;await post('/api/schedule/delete',{id});if(SC.form?.id==id)SC.form=null;vSchedules(true)}
+async function runSched(id){await post('/api/schedule/run',{id});alert('Started. It re-reads the site first, which can take a few minutes, then the audit appears in Audit.')}
+
+route=parseHash();poll();render(true);
+</script>
+</body>
+</html>

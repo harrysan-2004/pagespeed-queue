@@ -1,0 +1,7 @@
+# Your audit data, saved API key (config.json) and server log: kept on this Mac only
+psi_reports/
+
+# macOS and Python clutter
+.DS_Store
+__pycache__/
+*.pyc
