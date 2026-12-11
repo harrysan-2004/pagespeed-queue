@@ -5,6 +5,8 @@ A local dashboard that audits every page of a website with Google PageSpeed Insi
 - Finds a site's pages from its sitemaps and links (or paste the addresses yourself), groups them by section and sub-section, and audits them in the background.
 - Scores, lab metrics (FCP, LCP, TBT, CLS, Speed Index), real-user Core Web Vitals and the most common issues, per page and per section.
 - Compare a site over time or against another site, group sites by company, and run audits on a schedule.
+- **Insights** tab: what to fix first across the whole site, ranked by estimated time saved, with "fix once" issues that a whole section shares. Image checks (broken, stretched, blurry, oversized, old formats, missing sizes or alt text, a lazy or late main image), each shown outlined on a full-page screenshot. Screenshots of every page and charts (score trend and spread, page weight, sections heatmap, top issues).
+- CSV downloads per audit: pages (with ratings and page weight), all issues (with savings), fixes and images. They open cleanly in Excel.
 - `psi_analyze.py` builds a pandas/matplotlib report from the saved history.
 
 ## Run it
@@ -18,6 +20,12 @@ Needs Python 3.9+ and nothing else.
 ## API key
 
 Get a free key from Google (PageSpeed Insights API) and paste it in the dashboard, or set `PSI_KEY`. It's saved in `psi_reports/config.json`, which, like all audit data, stays out of git (see `.gitignore`).
+
+## Tests
+
+```bash
+python3 -m unittest discover tests -v
+```
 
 ## Analysis report
 

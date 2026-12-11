@@ -7,15 +7,17 @@ API key: --key KEY, the PSI_KEY environment variable, or paste it in the dashboa
 
 Every audit is stored in psi_reports/psi.db (SQLite) and gets its own folder psi_reports/<time>_<site>/ with
 summary.csv, insights.csv and compressed Lighthouse reports. psi_analyze.py turns the history into charts."""
-import argparse, calendar, csv, gzip, html, io, json, os, random, re, sqlite3, ssl, statistics as st, threading, time, \
+import argparse, base64, calendar, csv, gzip, html, io, json, os, random, re, sqlite3, ssl, statistics as st, threading, time, \
     urllib.error, urllib.parse, urllib.request, webbrowser
-from collections import defaultdict, deque
+from collections import Counter, OrderedDict, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time as dtime, timedelta, timezone
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urldefrag, urljoin, urlparse, urlunparse
+
+import psi_insights as pi
 
 API = os.environ.get("PSI_API_URL", "https://www.googleapis.com/pagespeedonline/v5/runPagespeed")  # override for tests
 PSI_CATS = ("PERFORMANCE", "ACCESSIBILITY", "BEST_PRACTICES", "SEO")
@@ -128,8 +130,18 @@ with dbl:
     """)
     db.execute("CREATE TABLE IF NOT EXISTS companies(id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, "
                "created TEXT, problems TEXT)")
+    db.executescript("""
+    CREATE TABLE IF NOT EXISTS images(audit INTEGER, url TEXT, device TEXT, image_url TEXT, tags TEXT, shown_w INTEGER,
+        shown_h INTEGER, natural_w INTEGER, natural_h INTEGER, bytes INTEGER, wasted INTEGER, is_lcp INTEGER,
+        selector TEXT, snippet TEXT, rect TEXT, status INTEGER);
+    CREATE INDEX IF NOT EXISTS images_audit ON images(audit, url);
+    CREATE TABLE IF NOT EXISTS weights(audit INTEGER, url TEXT, device TEXT, kind TEXT, bytes INTEGER, requests INTEGER);
+    CREATE INDEX IF NOT EXISTS weights_audit ON weights(audit, url);
+    CREATE TABLE IF NOT EXISTS backfilled(report TEXT PRIMARY KEY);
+    """)
     for sql in ("ALTER TABLE schedules ADD COLUMN rule TEXT", "ALTER TABLE schedules ADD COLUMN name TEXT",
-                "ALTER TABLE audits ADD COLUMN schedule INTEGER", "ALTER TABLE sites ADD COLUMN company INTEGER"):
+                "ALTER TABLE audits ADD COLUMN schedule INTEGER", "ALTER TABLE sites ADD COLUMN company INTEGER",
+                "ALTER TABLE issues ADD COLUMN savings_ms REAL", "ALTER TABLE issues ADD COLUMN savings_bytes INTEGER"):
         try:
             db.execute(sql)
         except sqlite3.OperationalError:  # column already there
@@ -642,9 +654,11 @@ def issues_of(lr):
         if s is None or s >= 0.9 or mode in ("informative", "manual", "notApplicable", "error") \
                 or grp in ("metrics", "hidden"):
             continue
+        ms, by = pi.savings_of(au)
         out.append({"id": aid, "title": au.get("title", aid), "category": cat, "group": grp,
                     "savings": (au.get("displayValue") or "").replace("\xa0", " "), "score": s,
-                    "affects": ",".join(k for k, v in (au.get("metricSavings") or {}).items() if v)})
+                    "affects": ",".join(k for k, v in (au.get("metricSavings") or {}).items() if v),
+                    "savings_ms": ms, "savings_bytes": by})
     return out
 
 
@@ -768,9 +782,12 @@ def run_task(aid, t, folder):
       f"VALUES(?,?,?,?,?,?,?,?,{','.join('?' * len(NUM))})",
       (aid, t["url"], t["dev"], t["run"], at, ft, int(dup), report, *[row.get(k) for k in NUM]))
     if not dup:
-        xmany("INSERT INTO issues VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        xmany("INSERT INTO issues(audit, url, device, run_no, audit_id, title, category, grp, savings, affects, score, "
+              "savings_ms, savings_bytes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
               [(aid, t["url"], t["dev"], t["run"], i["id"], i["title"], i["category"], i["group"], i["savings"],
-                i["affects"], i["score"]) for i in iss])
+                i["affects"], i["score"], i["savings_ms"], i["savings_bytes"]) for i in iss])
+        store_extras(aid, t["url"], t["dev"], lr)
+        x("INSERT OR IGNORE INTO backfilled VALUES(?)", (report,))
     page = d.get("loadingExperience") or {}
     for url, scope, f in ((t["url"], "page", None if page.get("origin_fallback") else field_of(page)),
                           ("", "origin", field_of(d.get("originLoadingExperience")))):
@@ -779,6 +796,47 @@ def run_task(aid, t, folder):
             x("INSERT OR REPLACE INTO field VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
               (aid, url, t["dev"], scope, *vals, None if f["passes"] is None else int(f["passes"])))
     return "cached" if dup else "ok"
+
+
+def store_extras(aid, url, dev, lr):
+    """Save a page's images and page weight, once per audit/page/device (the first stored run wins)."""
+    if q("SELECT 1 FROM weights WHERE audit=? AND url=? AND device=? LIMIT 1", (aid, url, dev), one=True):
+        return
+    e = pi.extract(lr, url)
+    xmany("INSERT INTO images VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+          [(aid, url, dev, i["image_url"], ",".join(i["tags"]), i["shown_w"], i["shown_h"], i["natural_w"],
+            i["natural_h"], i["bytes"], i["wasted"], int(i["is_lcp"]), i["selector"], i["snippet"],
+            json.dumps(i["rect"]) if i["rect"] else None, i["status"]) for i in e["images"]])
+    xmany("INSERT INTO weights VALUES(?,?,?,?,?,?)",
+          [(aid, url, dev, w["kind"], w["bytes"], w["requests"]) for w in e["weights"]]
+          or [(aid, url, dev, "none", 0, 0)])  # marker: this page was looked at
+
+
+def backfill():
+    """One-off, in the background: image data and numeric savings for reports saved before this existed."""
+    rows = q("SELECT audit, url, device, run_no, report FROM results WHERE report IS NOT NULL AND error IS NULL "
+             "AND report NOT IN (SELECT report FROM backfilled) ORDER BY audit, run_no")
+    done = 0
+    for r in rows:
+        try:
+            with gzip.open(ROOT / r["report"], "rt", encoding="utf-8") as f:
+                lr = json.load(f)
+            store_extras(r["audit"], r["url"], r["device"], lr)
+            ups = []
+            for i in q("SELECT audit_id FROM issues WHERE audit=? AND url=? AND device=? AND run_no=? "
+                       "AND savings_ms IS NULL AND savings_bytes IS NULL", (r["audit"], r["url"], r["device"], r["run_no"])):
+                ms, by = pi.savings_of((lr.get("audits") or {}).get(i["audit_id"]) or {})
+                if ms or by:
+                    ups.append((ms, by, r["audit"], r["url"], r["device"], r["run_no"], i["audit_id"]))
+            xmany("UPDATE issues SET savings_ms=?, savings_bytes=? WHERE audit=? AND url=? AND device=? AND run_no=? "
+                  "AND audit_id=?", ups)
+            done += 1
+        except Exception as e:
+            print(f"couldn't read {r['report']} for Insights: {e}")
+        x("INSERT OR IGNORE INTO backfilled VALUES(?)", (r["report"],))
+    if done:
+        print(f"Insights: read {done} saved reports")
+        bump()
 
 
 def worker(idx):
@@ -895,6 +953,7 @@ def field_rows(aid):
 
 def issue_rows(aid):
     return q("""SELECT url, device, audit_id, title, category, grp, MAX(savings) savings, MAX(affects) affects,
+                MAX(savings_ms) savings_ms, MAX(savings_bytes) savings_bytes,
                 MIN(score) score, COUNT(DISTINCT run_no) runs FROM issues WHERE audit=? GROUP BY url, device, audit_id""",
              (aid,))
 
@@ -952,6 +1011,110 @@ def audit_detail(aid):
     c = q("SELECT c.name FROM sites s JOIN companies c ON c.id = s.company WHERE s.host=?", (a_["host"],), one=True)
     return {"audit": audit_meta(a_) | {"company": c["name"] if c else None}, "pages": pages, "summary": summ,
             "common": top, "audited": audited}
+
+
+IMG_HEAVY = {"too_big", "old_format", "animated"}
+
+
+def insights(aid):
+    """Everything the Insights tab shows: cards, ranked fixes, images, per-page rows and chart data."""
+    d = audit_detail(aid)
+    if not d:
+        return None
+    done = [p for p in d["pages"] if any(p["dev"][x]["n"] for x in DEV)]
+    sec_of = {p["url"]: p["section"] for p in d["pages"]}
+    audited = Counter(p["section"] for p in done)
+    rows = q("SELECT url, device, audit_id, MAX(title) title, MAX(category) category, MAX(grp) grp, MAX(savings) savings, "
+             "MAX(savings_ms) savings_ms, MAX(savings_bytes) savings_bytes FROM issues WHERE audit=? "
+             "GROUP BY url, device, audit_id", (aid,))
+    fixes = pi.rank_fixes(rows, sec_of, audited)
+    extra = {(r["audit_id"], r["device"]): r for r in rows}
+    for f in fixes:
+        f["group"] = extra[(f["audit_id"], f["device"])]["grp"]
+    images = pi.group_images(q("SELECT * FROM images WHERE audit=?", (aid,)))
+    wt = defaultdict(dict)
+    for w in q("SELECT url, device, kind, bytes, requests FROM weights WHERE audit=?", (aid,)):
+        wt[(w["url"], w["device"])][w["kind"]] = (w["bytes"], w["requests"])
+    probs = Counter((r["url"], r["device"]) for r in q("SELECT url, device FROM images WHERE audit=?", (aid,)))
+    pages = []
+    for p in done:
+        for dev in DEV:
+            e = p["dev"][dev]
+            if not e["n"]:
+                continue
+            w = wt.get((p["url"], dev), {})
+            kib = lambda k: round(w[k][0] / 1024) if k in w else None
+            pages.append({"url": p["url"], "path": p["path"], "section": p["section"], "group": p["group"],
+                          "device": dev, **{k: pi.roundv(k, e["med"].get(k)) for k in NUM},
+                          "weight_kib": kib("total"), "image_kib": kib("image"), "script_kib": kib("script"),
+                          "requests": w["total"][1] if "total" in w else None,
+                          "image_problems": probs.get((p["url"], dev), 0), "has_shot": bool(e["reports"])})
+    by_dev = lambda dev: [p for p in pages if p["device"] == dev]
+    has = lambda im, tags: bool(set(im["tags"]) & tags)
+    cards = {"pages": len(done), "devices": {}, "images": len(images),
+             "heavy_images": sum(has(i, IMG_HEAVY) for i in images),
+             "broken_images": sum("broken" in i["tags"] for i in images),
+             "unsized_images": sum("unsized" in i["tags"] for i in images),
+             "stretched_images": sum(has(i, {"stretched", "low_res"}) for i in images),
+             "lcp_image_issues": sum(has(i, {"lcp_lazy", "lcp_late", "lcp_no_priority"}) for i in images),
+             "image_wasted_kib": round(sum(i["wasted"] for i in images) / 1024),
+             "fix_once": len({f["audit_id"] for f in fixes if f["fix_once"]}), "issues": len({f["audit_id"] for f in fixes})}
+    for dev in DEV:
+        ps = by_dev(dev)
+        o = d["summary"][dev]["origin"] or {}
+        cards["devices"][dev] = {"perf": med(p["performance"] for p in ps), "weight_kib": med(p["weight_kib"] for p in ps),
+                                 "cwv": o.get("passes"), "pages": len(ps)}
+    # charts
+    hist = [r["id"] for r in q("SELECT id FROM audits WHERE host=? AND status != 'cancelled' AND id <= ? "
+                               "ORDER BY id DESC LIMIT 20", (d["audit"]["host"], aid))][::-1]
+    trend = []
+    if hist:
+        per = defaultdict(list)
+        for r in q(f"SELECT audit, device, url, AVG(performance) p FROM results WHERE audit IN ({','.join('?' * len(hist))}) "
+                   "AND error IS NULL AND cached=0 GROUP BY audit, device, url", hist):
+            per[(r["audit"], r["device"])].append(r["p"])
+        meta = {r["id"]: r for r in q(f"SELECT id, started, created FROM audits WHERE id IN ({','.join('?' * len(hist))})", hist)}
+        trend = [{"audit": h, "at": meta[h]["started"] or meta[h]["created"],
+                  **{dev: med(per.get((h, dev), [])) for dev in DEV}} for h in hist if any(per.get((h, x)) for x in DEV)]
+    places = defaultdict(lambda: defaultdict(list))
+    for p in pages:
+        places[(p["section"], p["group"])][p["device"]].append(p)
+    by_section = sorted(({"section": s_, "group": g_, "pages": max(len(v) for v in dv.values()),
+                          **{dev: {k: med(p[k] for p in dv.get(dev, [])) for k in ("performance", "lcp", "tbt", "cls", "weight_kib")}
+                             for dev in DEV}} for (s_, g_), dv in places.items()), key=lambda r: -r["pages"])
+    kinds = ("image", "script", "stylesheet", "font", "document", "media", "other")
+    weight = {dev: {k: med(round(wt[(p["url"], dev)][k][0] / 1024) if k in wt.get((p["url"], dev), {}) else 0
+                           for p in by_dev(dev)) for k in kinds} for dev in DEV}
+    charts = {"trend": trend, "by_section": by_section, "weight": weight,
+              "top_issues": sorted(fixes, key=lambda f: -f["pages"])[:10]}
+    return {"audit": d["audit"], "cards": cards, "fixes": fixes, "images": images, "pages": pages, "charts": charts,
+            "tags": pi.TAGS}
+
+
+_shots = OrderedDict()
+
+
+def screenshot(aid, url, dev, full=False):
+    """(image bytes, media type) of a page's rendered screenshot from its saved report, or None."""
+    r = q("SELECT report FROM results WHERE audit=? AND url=? AND device=? AND report IS NOT NULL AND error IS NULL "
+          "ORDER BY run_no LIMIT 1", (aid, url, dev), one=True)
+    if not r:
+        return None
+    key = (r["report"], bool(full))
+    if key not in _shots:
+        try:
+            with gzip.open(ROOT / r["report"], "rt", encoding="utf-8") as f:
+                lr = json.load(f)
+            data = ((lr.get("fullPageScreenshot") or {}).get("screenshot") or {}).get("data") if full else \
+                ((lr.get("audits") or {}).get("final-screenshot", {}).get("details") or {}).get("data")
+        except Exception:
+            data = None
+        m = re.match(r"data:(image/[a-z+]+);base64,", data or "")
+        _shots[key] = (base64.b64decode(data[m.end():]), m[1]) if m else None
+        while len(_shots) > 80:
+            _shots.popitem(last=False)
+    _shots.move_to_end(key)
+    return _shots[key]
 
 
 def lab_buckets(meds, dev="mobile"):
@@ -1025,6 +1188,7 @@ def compare(a_id, b_id):
 def to_csv(rows, keys=None):
     keys = keys or list(dict.fromkeys(k for r in rows for k in r)) or ["url"]
     buf = io.StringIO()
+    buf.write("\ufeff")  # byte-order mark: Excel then reads the file as UTF-8 (’, é, › show correctly)
     w = csv.DictWriter(buf, keys, extrasaction="ignore")
     w.writeheader()
     w.writerows(rows)
@@ -1035,7 +1199,7 @@ def field_cols(f):
     f = f or {}
     units = {"LCP": "_ms", "INP": "_ms", "CLS": "", "FCP": "_ms", "TTFB": "_ms"}
     return {"real_users": "yes" if f else "no data",
-            **{f"real_{k}{units[k]}": (f[k]["v"] if k in f else None) for k in FIELD},
+            **{f"real_{k}{units[k]}": (pi.roundv(k, f[k]["v"]) if k in f else None) for k in FIELD},
             "real_core_web_vitals": {True: "pass", False: "fail", None: "not enough data"}[f.get("passes")] if f else None}
 
 
@@ -1044,6 +1208,10 @@ def summary_csv(aid):
     if not d:
         return ""
     au = d["audit"]
+    wt = defaultdict(dict)
+    for w in q("SELECT url, device, kind, bytes FROM weights WHERE audit=?", (aid,)):
+        wt[(w["url"], w["device"])][w["kind"]] = round(w["bytes"] / 1024)
+    probs = Counter((r["url"], r["device"]) for r in q("SELECT url, device FROM images WHERE audit=?", (aid,)))
     rows = []
     for p in d["pages"]:
         for dev in DEV:
@@ -1053,15 +1221,65 @@ def summary_csv(aid):
                          "subsection": p["group"], "device": dev,
                          "state": p["state"], "audited_at": e["last"], "runs": e["n"], "cached_runs": e["cached"],
                          "error": (e["errors"] or [""])[0],
-                         **{k: m.get(k) for k in COLS.values()},
-                         "fcp_ms": m.get("fcp"), "lcp_ms": m.get("lcp"), "tbt_ms": m.get("tbt"), "cls": m.get("cls"),
-                         "speed_index_ms": m.get("si"), **field_cols(e["field"])})
+                         **{k: pi.roundv(k, m.get(k)) for k in COLS.values()},
+                         "fcp_ms": pi.roundv("fcp", m.get("fcp")), "lcp_ms": pi.roundv("lcp", m.get("lcp")),
+                         "tbt_ms": pi.roundv("tbt", m.get("tbt")), "cls": pi.roundv("cls", m.get("cls")),
+                         "speed_index_ms": pi.roundv("si", m.get("si")), **field_cols(e["field"]),
+                         **({"performance_rating": pi.rating("performance", m.get("performance"), dev, LAB_LIMITS),
+                             "lcp_rating": pi.rating("lcp", m.get("lcp"), dev, LAB_LIMITS),
+                             "tbt_rating": pi.rating("tbt", m.get("tbt"), dev, LAB_LIMITS),
+                             "cls_rating": pi.rating("cls", m.get("cls"), dev, LAB_LIMITS),
+                             "page_weight_kib": wt[(p["url"], dev)].get("total"),
+                             "image_kib": wt[(p["url"], dev)].get("image"),
+                             "image_problems": probs.get((p["url"], dev), 0)} if e["n"] else {})})
     for dev in DEV:
         o = d["summary"][dev]["origin"]
         if o:
             rows.append({"audit": aid, "site": au["host"], "url": f"{au['host']} (whole site, real users)",
                          "device": dev, **field_cols(o)})
-    return to_csv(rows)
+    return to_csv(rows, SUMMARY_COLS)
+
+
+SUMMARY_COLS = ["audit", "site", "url", "section", "subsection", "device", "state", "audited_at", "runs", "cached_runs",
+                "error", "performance", "accessibility", "best_practices", "seo", "fcp_ms", "lcp_ms", "tbt_ms", "cls",
+                "speed_index_ms", "real_users", "real_LCP_ms", "real_INP_ms", "real_CLS", "real_FCP_ms", "real_TTFB_ms",
+                "real_core_web_vitals", "performance_rating", "lcp_rating", "tbt_rating", "cls_rating",
+                "page_weight_kib", "image_kib", "image_problems"]
+
+
+def images_csv(aid):
+    """One row per page, device and image with a problem."""
+    a_ = q("SELECT host, urls FROM audits WHERE id=?", (aid,), one=True)
+    if not a_:
+        return ""
+    grp = groups(json.loads(a_["urls"] or "[]"))
+    rows = []
+    for r in q("SELECT * FROM images WHERE audit=? ORDER BY url, device, wasted DESC", (aid,)):
+        tags = [t for t in (r["tags"] or "").split(",") if t]
+        rows.append({"audit": aid, "site": a_["host"], "page": r["url"], "section": grp.get(r["url"], ("", ""))[0],
+                     "subsection": grp.get(r["url"], ("", ""))[1], "device": r["device"], "image": r["image_url"],
+                     "problems": "; ".join(pi.TAGS.get(t, t) for t in tags), "problem_codes": " ".join(tags),
+                     "is_main_image": "yes" if r["is_lcp"] else "", "shown_size": f"{r['shown_w']}x{r['shown_h']}" if r["shown_w"] else "",
+                     "file_size": f"{r['natural_w']}x{r['natural_h']}" if r["natural_w"] else "",
+                     "file_kib": round(r["bytes"] / 1024) if r["bytes"] else None,
+                     "wasted_kib": round(r["wasted"] / 1024) if r["wasted"] else 0,
+                     "http_status": r["status"], "element": r["selector"]})
+    return to_csv(rows, ["audit", "site", "page", "section", "subsection", "device", "image", "problems", "problem_codes",
+                         "is_main_image", "shown_size", "file_size", "file_kib", "wasted_kib", "http_status", "element"])
+
+
+def fixes_csv(aid):
+    """Every issue across the site, one row per issue and device, biggest estimated time saving first."""
+    d = insights(aid)
+    if not d:
+        return ""
+    rows = [{"audit": aid, "site": d["audit"]["host"], "rank": n + 1, "issue": f["title"], "issue_id": f["audit_id"],
+             "category": f["category"], "device": f["device"], "pages": f["pages"],
+             "sections": "; ".join(f"{k} ({v})" for k, v in f["sections"].items()),
+             "fix_once_sections": "; ".join(f["fix_once"]), "est_time_saved_ms_total": f["savings_ms_total"],
+             "est_data_saved_kib_total": f["savings_kib_total"], "pages_list": " ".join(f["urls"])}
+            for n, f in enumerate(d["fixes"])]
+    return to_csv(rows, list(rows[0]) if rows else ["audit", "issue"])
 
 
 def insights_csv(aid):
@@ -1070,18 +1288,22 @@ def insights_csv(aid):
     return to_csv([{"audit": aid, "site": a_["host"] if a_ else "", "url": i["url"], "device": i["device"],
                     "category": i["category"], "group": i["grp"], "issue": i["title"], "issue_id": i["audit_id"],
                     "est_savings": i["savings"], "affects": i["affects"], "score": i["score"],
-                    "flagged_in_runs": f"{i['runs']}/{pr.get(i['url'], {}).get(i['device'], {}).get('n', 0)}"}
+                    "flagged_in_runs": f"{i['runs']}/{pr.get(i['url'], {}).get(i['device'], {}).get('n', 0)}",
+                    "savings_ms": pi.roundv("savings_ms", i["savings_ms"]),
+                    "savings_kib": round(i["savings_bytes"] / 1024) if i["savings_bytes"] else None}
                    for i in issue_rows(aid)],
                   ["audit", "site", "url", "device", "category", "group", "issue", "issue_id", "est_savings",
-                   "affects", "score", "flagged_in_runs"])
+                   "affects", "score", "flagged_in_runs", "savings_ms", "savings_kib"])
 
 
 def write_csvs(aid):
     try:
         a_ = q("SELECT folder FROM audits WHERE id=?", (aid,), one=True)
         if a_ and a_["folder"] and (ROOT / a_["folder"]).is_dir():
-            (ROOT / a_["folder"] / "summary.csv").write_text(summary_csv(aid))
-            (ROOT / a_["folder"] / "insights.csv").write_text(insights_csv(aid))
+            (ROOT / a_["folder"] / "summary.csv").write_text(summary_csv(aid), encoding="utf-8")
+            (ROOT / a_["folder"] / "insights.csv").write_text(insights_csv(aid), encoding="utf-8")
+            (ROOT / a_["folder"] / "images.csv").write_text(images_csv(aid), encoding="utf-8")
+            (ROOT / a_["folder"] / "fixes.csv").write_text(fixes_csv(aid), encoding="utf-8")
     except Exception as e:
         print("couldn't write CSVs:", e)
 
@@ -1269,10 +1491,11 @@ def import_legacy():
                   f"VALUES(?,?,?,?,?,?,?,?,{','.join('?' * len(NUM))})",
                   (aid, u, dev, n, (ft or "")[:19] + "Z", ft, int(dup), f"{d.name}/{f.name}", *[row.get(k) for k in NUM]))
                 if not dup:
-                    xmany("INSERT INTO issues VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    xmany("INSERT INTO issues(audit, url, device, run_no, audit_id, title, category, grp, savings, "
+                          "affects, score, savings_ms, savings_bytes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                           [(aid, u, dev, n, i["id"], i["title"], i["category"], i["group"], i["savings"],
-                            i["affects"], i["score"]) for i in iss])
-            with open(d / "summary.csv", newline="") as fh:
+                            i["affects"], i["score"], i["savings_ms"], i["savings_bytes"]) for i in iss])
+            with open(d / "summary.csv", newline="", encoding="utf-8-sig") as fh:
                 for r in csv.DictReader(fh):
                     cats = {k: {"v": float(r[f"real_{k}"]), "cat": field_cat(k, float(r[f"real_{k}"]))}
                             for k in FIELD if r.get(f"real_{k}")}
@@ -1379,6 +1602,14 @@ class Handler(BaseHTTPRequestHandler):
             if m := re.fullmatch(r"/api/audit/(\d+)", p):
                 d = audit_detail(int(m[1]))
                 return self.j(d) if d else self.j({"error": "no such audit"}, 404)
+            if p == "/api/insights":
+                d = insights(int(qs["audit"]))
+                return self.j(d) if d else self.j({"error": "no such audit"}, 404)
+            if p == "/api/shot":
+                img = screenshot(int(qs["audit"]), qs["url"], qs.get("device", "mobile"), qs.get("full") == "1")
+                if not img:
+                    return self.send("no screenshot", "text/plain", 404)
+                return self.send(img[0], img[1])
             if p == "/api/page":
                 return self.j(page_detail(int(qs["audit"]), qs["url"]))
             if p == "/api/compare":
@@ -1398,8 +1629,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.j(d) if d else self.j({"error": "find the site's pages first"}, 404)
             if p == "/api/schedules":
                 return self.j(schedules_list())
-            if m := re.fullmatch(r"/export/(\d+)/(summary|insights)\.csv", p):
-                body = summary_csv(int(m[1])) if m[2] == "summary" else insights_csv(int(m[1]))
+            if m := re.fullmatch(r"/export/(\d+)/(summary|insights|images|fixes)\.csv", p):
+                body = {"summary": summary_csv, "insights": insights_csv, "images": images_csv,
+                        "fixes": fixes_csv}[m[2]](int(m[1]))
                 return self.send(body, "text/csv; charset=utf-8",
                                  extra={"Content-Disposition": f'attachment; filename="audit{m[1]}_{m[2]}.csv"'})
             if p.startswith("/r/"):
@@ -1501,8 +1733,12 @@ class Handler(BaseHTTPRequestHandler):
                 if eng["audit"] == aid:
                     return self.j({"error": "stop this audit before deleting it"}, 409)
                 au = q("SELECT folder FROM audits WHERE id=?", (aid,), one=True)
-                for t in ("results", "field", "issues"):
+                for t in ("results", "field", "issues", "images", "weights"):
                     x(f"DELETE FROM {t} WHERE audit=?", (aid,))
+                if au and au["folder"]:
+                    x("DELETE FROM backfilled WHERE report LIKE ?", (au["folder"] + "/%",))
+                    for k in [k for k in list(_shots) if k[0].startswith(au["folder"] + "/")]:
+                        _shots.pop(k, None)
                 x("DELETE FROM audits WHERE id=?", (aid,))
                 if au and au["folder"]:
                     folder = (ROOT / au["folder"]).resolve()
@@ -1539,6 +1775,7 @@ def main():
         threading.Thread(target=worker, args=(i,), daemon=True).start()
     threading.Thread(target=scheduler, daemon=True).start()
     threading.Thread(target=discovery_worker, daemon=True).start()
+    threading.Thread(target=backfill, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     srv.daemon_threads = True
     url = f"http://127.0.0.1:{a.port}"

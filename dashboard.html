@@ -273,6 +273,63 @@ details.gx .plist{padding:0 0 10px 26px}
 .both th{font-weight:500;color:var(--ink-2);text-align:left;padding:0 14px 6px 0;font-size:13px}
 .both td{padding:4px 14px 4px 0}
 
+/* insights */
+.icards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:24px 0 22px}
+.icard{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);color:var(--ink);border-top:3px solid var(--line)}
+.icard:not([disabled]):hover{border-color:var(--ink-3)}.icard[disabled]{cursor:default}
+.icard.warn{border-top-color:var(--avg)}.icard.bad{border-top-color:var(--poor)}.icard.okc{border-top-color:var(--good)}
+.icard .il{font-size:14px;color:var(--ink-2);font-weight:600}
+.icard .ib{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;min-height:34px}
+.icard .big{font-size:28px;line-height:1.1;letter-spacing:-.01em}
+.icard .in{font-size:13px;color:var(--ink-3)}
+.icard .dvv{display:inline-flex;flex-direction:column;gap:2px;font-size:13px}
+.icard .ok{color:var(--good-t);font-weight:700;font-size:15px}.icard .bad{color:var(--poor-t);font-weight:700;font-size:15px}
+.itabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:10px}
+.itabs>button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;color:var(--ink-2);font-size:15px}
+.itabs>button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent)}
+.itabs .grow{flex:1}
+.t .r{text-align:right}
+.t.fixes .ft{font-weight:600}
+.pbar{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--sunken);margin-right:8px;vertical-align:middle;overflow:hidden}
+.pbar span{display:block;height:100%;background:var(--accent);border-radius:3px}
+.once{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-wash);color:var(--accent);white-space:nowrap;margin:1px 0}
+.fpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 28px;padding:4px 0}
+.fpages .link{font-size:12px;color:var(--ink-3);margin-left:6px}.fpages .link:hover{color:var(--accent)}
+.fpages ul{margin:6px 0 0;padding-left:18px;font-size:14px}.fpages li{margin:2px 0;word-break:break-all}
+.tagbar{gap:8px}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;max-width:330px}
+.tg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunken);white-space:nowrap}
+.tg i{font-style:normal;font-size:9px}.tg.bad i{color:var(--poor)}.tg.warn i{color:var(--avg)}.tg.info i{color:var(--sa)}
+.imcell{display:flex;gap:12px;align-items:center;min-width:200px;max-width:280px}
+.t.imgs td{padding:10px 10px}.t.imgs th{padding:12px 10px}
+.thumb{width:64px;height:48px;flex:none;border-radius:8px;background:var(--sunken) repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/12px 12px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.thumb.nf img{display:none}.thumb.nf::after{content:"Won't load";font-size:11px;color:var(--poor-t);font-weight:600}
+.iname{font-weight:600;word-break:break-all}
+.t .sec.bad{color:var(--poor-t);font-weight:600}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.shots.desktop{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.shot{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--ink)}
+.shot:hover{border-color:var(--ink-3)}
+.shot .si{display:block;aspect-ratio:9/16;overflow:hidden;border-radius:8px;background:var(--sunken)}
+.shots.desktop .shot .si{aspect-ratio:16/10}
+.shot .si img{width:100%;display:block}
+.shot .sm{display:flex;gap:8px;align-items:center;min-width:0}.shot .sp{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot .sec{font-size:12px;color:var(--ink-2)}
+dialog.shotdlg{width:min(1100px,94vw);height:90vh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);display:none;flex-direction:column}
+dialog.shotdlg[open]{display:flex}
+dialog.shotdlg::backdrop{background:#0008}
+.shot-h{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.shot-b{flex:1;overflow:auto;background:var(--sunken);padding:18px}
+.shot-w{position:relative;margin:0 auto;width:fit-content;max-width:100%}
+.shot-w img{display:block;max-width:100%;box-shadow:var(--shadow)}
+.outline{position:absolute;border:3px solid var(--poor);border-radius:6px;box-shadow:0 0 0 4000px #0000002e;pointer-events:none}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.cgrid .wide{grid-column:1/-1}
+.cgrid h3{margin:0}.csub{margin:2px 0 8px;font-size:13px;color:var(--ink-2)}
+.chart{height:280px;width:100%}.chart.tall{height:360px}
+@media (max-width:900px){.cgrid{grid-template-columns:1fr}}
+
 /* companies */
 .coname{display:inline-block;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
 a.coname:hover{color:var(--accent)}
@@ -356,6 +413,7 @@ input[type=radio]{accent-color:var(--accent);margin:0}
  <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="9" height="9" rx="2" fill="var(--good)"/><rect x="12" y="1" width="9" height="9" rx="2" fill="var(--avg)"/><rect x="1" y="12" width="9" height="9" rx="2" fill="var(--empty)"/><rect x="12" y="12" width="9" height="9" rx="2" fill="var(--poor)"/></svg><span>PageSpeed queue</span></div>
  <nav aria-label="Sections">
   <a href="#/audit" data-v="audit">Audit</a>
+  <a href="#/insights" data-v="insights">Insights</a>
   <a href="#/new" data-v="new">New audit</a>
   <a href="#/companies" data-v="companies">Companies</a>
   <a href="#/history" data-v="history">History</a>
@@ -368,6 +426,7 @@ input[type=radio]{accent-color:var(--accent);margin:0}
 <main><div class="wrap" id="view"></div></main>
 <div id="tip" hidden></div>
 
+<dialog id="shotDlg" class="shotdlg" aria-label="Page screenshot"></dialog>
 <dialog id="settings">
  <h2>Settings</h2>
  <p class="sub">Stored on this computer only.</p>
@@ -453,7 +512,7 @@ function topbar(){const k=S.has_key;$('#keyDot').className='dot '+(k?'on':'off')
  if(S.throttle)$('#keyDot').className='dot warn';
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v==route.v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 
-async function render(fresh){if(S)topbar();const V={audit:vAudit,new:vNew,companies:vCompanies,history:vHistory,compare:vCompare,schedules:vSchedules}[route.v]||vAudit;
+async function render(fresh){if(S)topbar();const V={audit:vAudit,insights:vInsights,new:vNew,companies:vCompanies,history:vHistory,compare:vCompare,schedules:vSchedules}[route.v]||vAudit;
  try{await V(fresh)}catch(e){console.error(e)}}
 
 /* ---------- settings ---------- */
@@ -756,6 +815,225 @@ async function moveSite(sel){const v=sel.value;if(!v)return;let company=v=='none
  await post('/api/site/company',{host:sel.dataset.h,company});vCompanies(true)}
 async function removeSite(h){if(!confirm(`Remove ${h} from your saved websites? Its saved page list and its schedules are deleted. Its audits stay in History. This can't be undone.`))return;
  await post('/api/site/delete',{host:h});vCompanies(true)}
+
+/* ---------- INSIGHTS view ---------- */
+let IN={id:null,data:null,list:null,tab:'fixes',dev:'mobile',cat:'all',sec:'all',once:false,q:'',open:new Set(),
+ itag:'all',iq:'',ilimit:60,sdev:'mobile',ssec:'all',ssort:'worst',cdev:'mobile',fetchedAt:0};
+const IMG_RENDER=['broken','stretched','low_res','unsized','no_alt'];
+const kb=v=>v==null?'–':v>=1024?(v/1024).toFixed(v>=10240?0:1)+' MB':Math.round(v)+' KB';
+const msS=v=>!v?'–':v>=1000?(v/1000).toFixed(1)+' s':Math.round(v)+' ms';
+const imgName=u=>{try{const x=new URL(u),inner=x.searchParams.get('url');
+ const p=decodeURIComponent(inner||x.pathname).split('/').filter(Boolean).pop()||x.hostname;return p.replace(/\.[0-9a-f]{8}\.(\w+)$/,'.$1')}catch{return u}};
+const tagTone=t=>t=='broken'?'bad':IMG_RENDER.includes(t)||t.startsWith('lcp')?'warn':'info';
+const tagChip=t=>`<span class="tg ${tagTone(t)}"><i aria-hidden="true">${tagTone(t)=='bad'?'▲':tagTone(t)=='warn'?'■':'●'}</i>${esc(IN.data.tags[t]||t)}</span>`;
+const catName={performance:'Performance',accessibility:'Accessibility','best-practices':'Best practices',seo:'SEO'};
+const shotUrl=(url,dev,full)=>`/api/shot?audit=${IN.id}&url=${encodeURIComponent(url)}&device=${dev}${full?'&full=1':''}`;
+
+async function vInsights(fresh){
+ let id=route.id?+route.id:null;
+ if(fresh||!IN.list)IN.list=await get('/api/audits');
+ if(id==null)id=IN.id??S?.current?.id??IN.list[0]?.id??null;
+ if(id==null){$('#view').innerHTML=`<div class="empty"><h2>No audits yet</h2><p class="sub">Run an audit first. Insights builds the fix list, image checks and charts from it.</p><a class="btn primary" href="#/new">Find a site's pages</a></div>`;return}
+ const live=S?.current?.id==id, stale=live&&Date.now()-IN.fetchedAt>20000;
+ if(IN.id!=id){IN={...IN,id,data:null,open:new Set(),sec:'all',ssec:'all',ilimit:60}}
+ if(!IN.data||fresh||stale){IN.data=await get('/api/insights?audit='+id);IN.fetchedAt=Date.now()}
+ else if(document.getElementById('insv'))return; // nothing new: keep filters, scroll and open rows as they are
+ if(IN.data.error){$('#view').innerHTML=`<div class="empty"><h2>That audit no longer exists</h2><a class="btn" href="#/history">Open history</a></div>`;return}
+ drawIns()}
+
+function drawIns(){
+ charts.forEach(c=>c.dispose());charts=[]; // free charts from the tab being replaced
+ const D=IN.data,A=D.audit,C=D.cards,sy=scrollY;
+ const opts=IN.list.map(a=>`<option value="${a.id}" ${a.id==A.id?'selected':''}>${esc(a.host)}, ${esc(fmtT(a.started||a.created))} (audit ${a.id})</option>`).join('');
+ const dv=d=>C.devices[d], cwv=v=>v==null?'<span class="faint">No data</span>':v?'<span class="ok">Passed</span>':'<span class="bad">Failed</span>';
+ const card=(label,body,note,go_,tone='')=>`<button class="icard ${tone}" ${go_?`onclick="${go_}"`:'disabled'}><span class="il">${label}</span><span class="ib">${body}</span><span class="in">${note}</span></button>`;
+ let h=`<div id="insv"><section class="hero"><div>${A.company?`<span class="coname">${esc(A.company)}</span>`:''}<h1 class="host">${esc(A.host)}</h1>
+  <p class="sub" style="margin:4px 0 0">What to fix first, image checks and charts for ${plural(C.pages,'audited page')}. <a href="#/audit/${A.id}">Open the audit</a></p></div>
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end"><label class="f" style="min-width:260px">Audit<select onchange="go('#/insights/'+this.value)">${opts}</select></label></div></section>
+ <div class="icards">
+  ${card('Performance, median page',`<span class="dvv"><span class="faint">Mobile</span>${sc(dv('mobile').perf,'Mobile')}</span><span class="dvv"><span class="faint">Desktop</span>${sc(dv('desktop').perf,'Desktop')}</span>`,'Lighthouse lab score',"insTab('charts')")}
+  ${card('Real users (Core Web Vitals)',`<span class="dvv"><span class="faint">Mobile</span>${cwv(dv('mobile').cwv)}</span><span class="dvv"><span class="faint">Desktop</span>${cwv(dv('desktop').cwv)}</span>`,'Whole site, last 28 days',null)}
+  ${card('Page weight, median',`<span class="dvv"><span class="faint">Mobile</span><b>${kb(dv('mobile').weight_kib)}</b></span><span class="dvv"><span class="faint">Desktop</span><b>${kb(dv('desktop').weight_kib)}</b></span>`,'Everything a page downloads',"insTab('charts')")}
+  ${card('Image data that could be saved',`<b class="big">${kb(C.image_wasted_kib)}</b>`,`${plural(C.heavy_images,'image')} bigger or heavier than needed`,"insImg('too_big')",C.heavy_images?'warn':'')}
+  ${card('Broken images',`<b class="big">${C.broken_images}</b>`,C.broken_images?"Don't load: the page shows a gap":'Every image loads',C.broken_images?"insImg('broken')":null,C.broken_images?'bad':'okc')}
+  ${card('Images that move or distort',`<b class="big">${C.unsized_images+C.stretched_images}</b>`,`${C.unsized_images} without size, ${C.stretched_images} stretched or blurry`,"insImg('unsized')",C.unsized_images+C.stretched_images?'warn':'okc')}
+  ${card('Main image (LCP) problems',`<b class="big">${C.lcp_image_issues}</b>`,'Lazy-loaded, found late or not prioritised',"insImg('lcp')",C.lcp_image_issues?'warn':'okc')}
+  ${card('Fix once, fix a section',`<b class="big">${C.fix_once}</b>`,`of ${plural(C.issues,'issue')} are shared by a whole section`,"IN.once=true;insTab('fixes')")}
+ </div>
+ <div class="itabs">${[['fixes','Fixes'],['images','Images'],['shots','Screenshots'],['charts','Charts']].map(([v,l])=>`<button aria-pressed="${IN.tab==v}" onclick="insTab('${v}')">${l}</button>`).join('')}
+  <span class="grow"></span><span class="faint" style="font-size:14px">Download</span>${['fixes','images','summary','insights'].map(n=>`<a class="btn small" href="/export/${A.id}/${n}.csv">${n=='summary'?'Pages':n=='insights'?'All issues':n[0].toUpperCase()+n.slice(1)} CSV</a>`).join('')}</div>
+ <div id="itab"></div></div>`;
+ $('#view').innerHTML=h;drawInsTab();scrollTo(0,sy)}
+function insTab(t){IN.tab=t;drawIns()}
+function insImg(tag){IN.tab='images';IN.itag=tag;IN.ilimit=60;drawIns()}
+function drawInsTab(){({fixes:drawFixes,images:drawImages,shots:drawShots,charts:drawCharts})[IN.tab]()}
+const iseg=(key,opts,cur,redraw)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button aria-pressed="${v==cur}" onclick="IN.${key}='${v}';${redraw}()">${l}</button>`).join('')}</div>`;
+const insSecs=()=>{const s=new Map();IN.data.pages.forEach(p=>s.set(p.section,(s.get(p.section)||0)+1));return [...s.keys()].sort((a,b)=>(a!='Main pages')-(b!='Main pages')||a.localeCompare(b))};
+const secSelect=(key,redraw)=>`<select aria-label="Section" onchange="IN.${key}=this.value;${redraw}()"><option value="all">All sections</option>${insSecs().map(s=>`<option value="${esc(s)}" ${IN[key]==s?'selected':''}>${esc(secName(s))}</option>`).join('')}</select>`;
+
+/* Fixes */
+function drawFixes(){
+ const D=IN.data,ql=IN.q.toLowerCase();
+ const rows=D.fixes.filter(f=>(IN.dev=='both'||f.device==IN.dev)&&(IN.cat=='all'||f.category==IN.cat)&&(IN.sec=='all'||f.sections[IN.sec])
+  &&(!IN.once||f.fix_once.length)&&(!ql||f.title.toLowerCase().includes(ql)));
+ const maxP=Math.max(1,...rows.map(f=>f.pages)), tot=d=>D.cards.devices[d]?.pages||D.cards.pages;
+ const cats=[...new Set(D.fixes.map(f=>f.category))];
+ let h=`<div class="tools">${iseg('dev',[['mobile','Mobile'],['desktop','Desktop'],['both','Both']],IN.dev,'drawFixes')}
+  <select aria-label="Category" onchange="IN.cat=this.value;drawFixes()"><option value="all">All categories</option>${cats.map(c=>`<option value="${c}" ${IN.cat==c?'selected':''}>${catName[c]||c}</option>`).join('')}</select>
+  ${secSelect('sec','drawFixes')}
+  <label class="check"><input type="checkbox" ${IN.once?'checked':''} onchange="IN.once=this.checked;drawFixes()"> Only issues a whole section shares</label>
+  <input type="search" placeholder="Search issues" value="${esc(IN.q)}" oninput="IN.q=this.value;drawFixes();const s=document.querySelector('#itab input[type=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length)">
+  <span class="grow"></span><span class="faint">${plural(rows.length,'issue')}</span></div>
+  <p class="faint" style="margin:-4px 0 12px;font-size:14px">Ranked by estimated time saved across all pages. "Fix once" means 80% or more of a section's pages share the issue, usually one template or component. Click a row for its pages.</p>
+  <section class="panel" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="t fixes"><thead><tr><th>Issue</th><th>Device</th><th>Pages affected</th><th>Fix once in</th><th class="r">Time saved</th><th class="r">Data saved</th></tr></thead><tbody>`;
+ if(!rows.length)h+=`<tr><td colspan="6" class="muted" style="padding:28px">No issues match these filters.</td></tr>`;
+ rows.forEach(f=>{const k=f.audit_id+'|'+f.device, open=IN.open.has(k);
+  h+=`<tr class="pg ${open?'open':''}" data-k="${esc(k)}" onclick="insToggle(this.dataset.k)" aria-expanded="${open}">
+   <td><div class="ft">${esc(f.title)}</div><div class="sec">${esc(catName[f.category]||f.category)}${Object.keys(f.sections).length?`, in ${Object.entries(f.sections).slice(0,3).map(([s,n])=>`${esc(secName(s))} (${n})`).join(', ')}${Object.keys(f.sections).length>3?', …':''}`:''}</div></td>
+   <td>${DN[f.device]}</td>
+   <td><div class="pbar"><span style="width:${Math.round(f.pages/maxP*100)}%"></span></div><span class="num">${f.pages}</span> <span class="faint">of ${tot(f.device)}</span></td>
+   <td>${f.fix_once.length?f.fix_once.map(s=>`<span class="once">${esc(secName(s))}</span>`).join(' '):'<span class="faint">–</span>'}</td>
+   <td class="r num">${msS(f.savings_ms_total)}</td><td class="r num">${f.savings_kib_total?kb(f.savings_kib_total):'–'}</td></tr>`;
+  if(open){const by={};f.urls.forEach(u=>{const p=D.pages.find(x=>x.url==u);const s=p?.section||'Main pages';(by[s]=by[s]||[]).push(u)});
+   h+=`<tr class="sub"><td colspan="6"><div class="fpages">${Object.entries(by).map(([s,us])=>`<div><b>${esc(secName(s))}</b> <span class="faint">${us.length}</span><ul>${us.map(u=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(path_(u))}</a> <button class="link" data-u="${esc(u)}" data-d="${f.device}" onclick="event.stopPropagation();openShot(this.dataset.u,this.dataset.d)">Screenshot</button></li>`).join('')}</ul></div>`).join('')}</div></td></tr>`}});
+ $('#itab').innerHTML=h+`</tbody></table></div></section>`}
+const path_=u=>{try{const x=new URL(u);return x.pathname+x.search}catch{return u}};
+function insToggle(k){IN.open.has(k)?IN.open.delete(k):IN.open.add(k);drawFixes()}
+
+/* Images */
+function drawImages(){
+ const D=IN.data,ql=IN.iq.toLowerCase();
+ const count=t=>D.images.filter(i=>t=='lcp'?i.tags.some(x=>x.startsWith('lcp')):i.tags.includes(t)).length;
+ const tags=['all',...Object.keys(D.tags).filter(t=>!t.startsWith('lcp')&&count(t)),...(count('lcp')?['lcp']:[])];
+ const rows=D.images.filter(i=>(IN.itag=='all'||(IN.itag=='lcp'?i.tags.some(x=>x.startsWith('lcp')):i.tags.includes(IN.itag)))
+  &&(!ql||i.image_url.toLowerCase().includes(ql)||i.pages.some(p=>p.toLowerCase().includes(ql))));
+ let h=`<div class="tools tagbar">${tags.map(t=>`<button class="chip" aria-pressed="${IN.itag==t}" onclick="IN.itag='${t}';IN.ilimit=60;drawImages()"><b>${t=='all'?D.images.length:count(t)}</b>${t=='all'?'All images with a problem':t=='lcp'?'Main image (LCP) problems':esc(D.tags[t])}</button>`).join('')}</div>
+  <div class="tools"><input type="search" placeholder="Search image or page" value="${esc(IN.iq)}" oninput="IN.iq=this.value;IN.ilimit=60;drawImages();const s=document.querySelector('#itab input[type=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length)">
+  <span class="grow"></span><span class="faint">${plural(rows.length,'image')}, sorted by data wasted across pages</span></div>
+  <section class="panel" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="t imgs"><thead><tr><th>Image</th><th>Shown at, file is</th><th class="r">File size</th><th class="r">Wasted</th><th>Problems</th><th>Used on</th><th></th></tr></thead><tbody>`;
+ if(!rows.length)h+=`<tr><td colspan="7" class="muted" style="padding:28px">No images match.</td></tr>`;
+ rows.slice(0,IN.ilimit).forEach(i=>{const n=D.images.indexOf(i);
+  const big=i.natural_w&&i.shown_w?Math.round(i.natural_w*i.natural_h/Math.max(1,i.shown_w*i.shown_h)):null;
+  h+=`<tr><td><div class="imcell"><span class="thumb"><img src="${esc(i.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('nf')"></span>
+    <div><a href="${esc(i.image_url)}" target="_blank" rel="noopener" class="iname">${esc(imgName(i.image_url))}</a>${i.is_lcp?' <span class="once">Main image</span>':''}${i.status?`<div class="sec bad">HTTP ${i.status}</div>`:''}</div></div></td>
+   <td class="num" style="white-space:nowrap">${i.shown_w?`${i.shown_w}×${i.shown_h}`:'–'}${i.natural_w?` <span class="faint">→</span> ${i.natural_w}×${i.natural_h}`:''}${big>2?`<div class="sec">${big.toLocaleString()}× the pixels needed</div>`:''}</td>
+   <td class="r num">${i.bytes?kb(i.bytes/1024):'–'}</td><td class="r num">${i.wasted?kb(i.wasted/1024):'–'}</td>
+   <td><div class="tgs">${i.tags.map(tagChip).join('')}</div></td>
+   <td><span class="num">${plural(i.pages.length,'page')}</span><div class="sec">${esc(path_(i.pages[0]))}${i.pages.length>1?', …':''}</div></td>
+   <td>${i.shot?`<button class="btn small" onclick="openShot(IN.data.images[${n}].shot.url,IN.data.images[${n}].shot.device,${n})">See on page</button>`:''}</td></tr>`});
+ h+=`</tbody></table></div></section>`;
+ if(rows.length>IN.ilimit)h+=`<p style="text-align:center"><button class="btn" onclick="IN.ilimit+=100;drawImages()">Show ${Math.min(100,rows.length-IN.ilimit)} more</button></p>`;
+ $('#itab').innerHTML=h}
+
+/* screenshot viewer: full page, with the image outlined */
+function openShot(url,dev,imgIdx){
+ const im=imgIdx!=null?IN.data.images[imgIdx]:null, rect=im?.shot?.url==url?im.shot.rect:null;
+ const dl=$('#shotDlg');
+ dl.innerHTML=`<div class="shot-h"><div><b>${esc(path_(url))}</b> <span class="faint">${DN[dev]}${im?`, ${esc(imgName(im.image_url))}`:''}</span></div>
+  <div class="acts">${['mobile','desktop'].map(d=>`<button class="btn small" ${d==dev?'aria-pressed="true" disabled':''} data-u="${esc(url)}" onclick="openShot(this.dataset.u,'${d}',${imgIdx??'null'})">${DN[d]}</button>`).join('')}
+  <a class="btn small" href="${esc(url)}" target="_blank" rel="noopener">Open live page</a><button class="btn small" onclick="$('#shotDlg').close()">Close</button></div></div>
+  ${rect&&dev!=im.shot.device?'<p class="faint" style="margin:0 18px 8px">The outline is shown on the device where the problem was found.</p>':''}
+  <div class="shot-b" id="shotB"><div class="shot-w"><img id="shotImg" alt="Full-page screenshot of ${esc(path_(url))}" src="${shotUrl(url,dev,true)}"
+   onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'muted',textContent:'No screenshot was saved for this page.'}))">
+   ${rect&&dev==im.shot.device?'<div class="outline" id="shotBox"></div>':''}</div></div>`;
+ if(!dl.open)dl.showModal();
+ const img=$('#shotImg');if(!img)return;
+ img.onload=()=>{const box=$('#shotBox');if(!box||!rect)return;const s=img.clientWidth/img.naturalWidth;
+  Object.assign(box.style,{top:rect.top*s-4+'px',left:rect.left*s-4+'px',width:rect.width*s+8+'px',height:rect.height*s+8+'px'});
+  $('#shotB').scrollTop=Math.max(0,rect.top*s-160)}}
+
+/* Screenshots grid */
+function drawShots(){
+ const D=IN.data;
+ let ps=D.pages.filter(p=>p.device==IN.sdev&&(IN.ssec=='all'||p.section==IN.ssec)&&p.has_shot);
+ ps=ps.sort(IN.ssort=='worst'?(a,b)=>(a.performance??101)-(b.performance??101):(a,b)=>a.path.localeCompare(b.path));
+ let h=`<div class="tools">${iseg('sdev',[['mobile','Mobile'],['desktop','Desktop']],IN.sdev,'drawShots')}${secSelect('ssec','drawShots')}
+  ${iseg('ssort',[['worst','Lowest score first'],['path','By address']],IN.ssort,'drawShots')}<span class="grow"></span><span class="faint">${plural(ps.length,'page')}. What Google's test browser saw when the page finished loading.</span></div>
+  <div class="shots ${IN.sdev}">${ps.map(p=>`<button class="shot" data-u="${esc(p.url)}" onclick="openShot(this.dataset.u,'${p.device}')">
+   <span class="si"><img src="${shotUrl(p.url,p.device)}" alt="" loading="lazy"></span>
+   <span class="sm">${sc(p.performance,'Performance')}<span class="sp">${esc(p.path)}</span></span>
+   <span class="sec">${p.image_problems?`${plural(p.image_problems,'image problem')}, `:''}${kb(p.weight_kib)}</span></button>`).join('')}</div>`;
+ $('#itab').innerHTML=h}
+
+/* Charts (Apache ECharts) */
+let EC=null;
+const loadEC=()=>EC||(EC=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js';
+ s.onload=()=>ok(window.echarts);s.onerror=()=>{EC=null;no(new Error('cdn'))};document.head.appendChild(s)}));
+let charts=[];
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+async function drawCharts(){
+ const D=IN.data,cdev=IN.cdev;
+ $('#itab').innerHTML=`<div class="tools">${iseg('cdev',[['mobile','Mobile'],['desktop','Desktop']],cdev,'drawCharts')}<span class="grow"></span><span class="faint">Hover for details. Click a dot or bar to open that page or issue.</span></div>
+  <div class="cgrid">
+   <section class="panel"><h3>Performance over time</h3><p class="csub">Median page score in each audit of this site</p><div class="chart" id="ch-trend"></div></section>
+   <section class="panel"><h3>Score spread</h3><p class="csub">How many pages score in each range, both devices</p><div class="chart" id="ch-dist"></div></section>
+   <section class="panel wide"><h3>Page weight against performance</h3><p class="csub">Each dot is a page (${DN[cdev]}). Heavy pages usually score lower; dots at the bottom right are the first to slim down.</p><div class="chart tall" id="ch-scatter"></div></section>
+   <section class="panel"><h3>What pages download</h3><p class="csub">Median page, by type of file</p><div class="chart" id="ch-weight"></div></section>
+   <section class="panel"><h3>Image problems</h3><p class="csub">Number of distinct images with each problem</p><div class="chart" id="ch-imgs"></div></section>
+   <section class="panel wide"><h3>Sections at a glance</h3><p class="csub">Median page of each section and sub-section (${DN[cdev]}), coloured by Lighthouse's limits</p><div class="chart" id="ch-heat"></div></section>
+   <section class="panel wide"><h3>Most widespread issues</h3><p class="csub">Pages affected (${DN[cdev]})</p><div class="chart" id="ch-top"></div></section>
+  </div>`;
+ let ec;try{ec=await loadEC()}catch{document.querySelectorAll('#itab .chart').forEach(c=>c.innerHTML='<p class="muted">Charts couldn\'t load (no internet?). The tables in the other tabs still work.</p>');return}
+ if(IN.tab!='charts')return;
+ charts.forEach(c=>c.dispose());charts=[];
+ const ink=cssv('--ink'),ink2=cssv('--ink-2'),line=cssv('--line'),surf=cssv('--surface');
+ const G=cssv('--good'),Y=cssv('--avg'),R=cssv('--poor'),SA=cssv('--sa'),SB=cssv('--sb'),DC={mobile:SA,desktop:SB};
+ const base={textStyle:{fontFamily:'Atkinson Hyperlegible Next, system-ui, sans-serif',color:ink2},animationDuration:400,
+  tooltip:{backgroundColor:surf,borderColor:line,textStyle:{color:ink},confine:true},grid:{left:8,right:16,top:36,bottom:8,containLabel:true}};
+ const ax=(o={})=>({axisLine:{lineStyle:{color:line}},axisTick:{show:false},axisLabel:{color:ink2},splitLine:{lineStyle:{color:line,opacity:.6}},...o});
+ const mk=(id,opt)=>{const el=document.getElementById(id);if(!el)return null;const c=ec.init(el);c.setOption({...base,...opt});charts.push(c);return c};
+ const legend={top:0,right:0,textStyle:{color:ink2},icon:'roundRect',itemWidth:12,itemHeight:12};
+ // 1 trend
+ const T=D.charts.trend;
+ mk('ch-trend',{legend,tooltip:{...base.tooltip,trigger:'axis'},xAxis:ax({type:'category',data:T.map(t=>d0(t.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'\nAudit '+t.audit),boundaryGap:true}),
+  yAxis:ax({type:'value',min:0,max:100}),series:DEVS.map(d=>({name:DN[d],type:'line',data:T.map(t=>t[d]),color:DC[d],symbolSize:9,lineStyle:{width:2},
+   markArea:d=='mobile'?{silent:true,data:[[{yAxis:0,itemStyle:{color:R,opacity:.06}},{yAxis:50}],[{yAxis:50,itemStyle:{color:Y,opacity:.06}},{yAxis:90}],[{yAxis:90,itemStyle:{color:G,opacity:.07}},{yAxis:100}]]}:undefined}))});
+ // 2 distribution, 10-point bins
+ const bins=[...Array(10)].map((_,i)=>i*10), lab=bins.map(b=>b==90?'90–100':`${b}–${b+9}`);
+ mk('ch-dist',{legend,tooltip:{...base.tooltip,trigger:'axis',axisPointer:{type:'shadow'}},xAxis:ax({type:'category',data:lab,axisLabel:{color:ink2,interval:0,fontSize:11}}),yAxis:ax({type:'value',minInterval:1}),
+  series:DEVS.map(d=>({name:DN[d],type:'bar',color:DC[d],barGap:'10%',itemStyle:{borderRadius:[4,4,0,0]},
+   data:bins.map(b=>D.pages.filter(p=>p.device==d&&p.performance!=null&&Math.min(9,Math.floor(p.performance/10))*10==b).length)}))});
+ // 3 scatter
+ const ps=D.pages.filter(p=>p.device==cdev&&p.weight_kib!=null&&p.performance!=null);
+ const sc3=mk('ch-scatter',{tooltip:{...base.tooltip,formatter:o=>`<b>${esc(o.data.path)}</b><br>Score ${o.data.value[1]}, ${kb(o.data.value[0])}<br>Images ${kb(o.data.img)}, scripts ${kb(o.data.js)}`},
+  xAxis:ax({type:'value',name:'Page weight (KB)',nameLocation:'middle',nameGap:28,nameTextStyle:{color:ink2}}),yAxis:ax({type:'value',min:v=>Math.max(0,Math.floor((v.min-5)/10)*10),max:100,name:'Performance',nameTextStyle:{color:ink2}}),grid:{...base.grid,bottom:30,right:28},
+  series:[{type:'scatter',symbolSize:11,itemStyle:{borderColor:surf,borderWidth:1.5},
+   data:ps.map(p=>({value:[p.weight_kib,p.performance],path:p.path,url:p.url,img:p.image_kib,js:p.script_kib,itemStyle:{color:p.performance>=90?G:p.performance>=50?Y:R}}))}]});
+ sc3?.on('click',o=>openShot(o.data.url,cdev));
+ // 4 weight breakdown (stacked, both devices)
+ const KIND={image:'Images',script:'JavaScript',stylesheet:'CSS',font:'Fonts',document:'HTML',media:'Video and audio',other:'Other'};
+ const KC=['#257de0','#f47230','#8e5bd0','#14a3a3','#7b8794','#c24f8a','#a3a3a3'];
+ mk('ch-weight',{legend:{...legend,left:0,right:'auto'},tooltip:{...base.tooltip,trigger:'axis',axisPointer:{type:'shadow'},valueFormatter:v=>kb(v)},grid:{...base.grid,top:60},
+  yAxis:ax({type:'category',data:DEVS.map(d=>DN[d]),splitLine:{show:false}}),xAxis:ax({type:'value',axisLabel:{color:ink2,formatter:v=>kb(v)}}),
+  series:Object.keys(KIND).filter(k=>DEVS.some(d=>D.charts.weight[d][k])).map((k,i)=>({name:KIND[k],type:'bar',stack:'w',color:KC[i],barWidth:26,
+   itemStyle:{borderColor:surf,borderWidth:1},data:DEVS.map(d=>D.charts.weight[d][k]||0)}))});
+ // 5 image problems
+ const tg=Object.keys(D.tags).map(t=>[t,D.images.filter(i=>i.tags.includes(t)).length]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]);
+ const c5=mk('ch-imgs',{tooltip:{...base.tooltip,trigger:'axis',axisPointer:{type:'shadow'}},xAxis:ax({type:'value',minInterval:1}),yAxis:ax({type:'category',data:tg.map(t=>D.tags[t[0]]),splitLine:{show:false}}),
+  series:[{type:'bar',barWidth:16,itemStyle:{borderRadius:[0,4,4,0]},label:{show:true,position:'right',color:ink},
+   data:tg.map(([t,n])=>({value:n,tag:t,itemStyle:{color:tagTone(t)=='bad'?R:tagTone(t)=='warn'?Y:SA}}))}]});
+ c5?.on('click',o=>insImg(o.data.tag.startsWith('lcp')?'lcp':o.data.tag));
+ // 6 sections heatmap
+ const S6=D.charts.by_section.filter(s=>s[cdev]?.performance!=null), mets=[['performance','Perf'],['lcp','LCP'],['tbt','TBT'],['cls','CLS'],['weight_kib','Weight']];
+ const tone6=(k,v)=>v==null?-1:k=='performance'?(v>=90?0:v>=50?1:2):k=='weight_kib'?(v<=2667?0:v<=4000?1:2):({good:0,avg:1,poor:2}[mtone(k,v,cdev)]??-1);
+ const fmt6=(k,v)=>v==null?'–':k=='performance'?Math.round(v):k=='weight_kib'?kb(v):mfmt(k,v);
+ const el6=document.getElementById('ch-heat');if(el6)el6.style.height=Math.max(220,60+S6.length*34)+'px';
+ mk('ch-heat',{tooltip:{...base.tooltip,formatter:o=>`<b>${esc(o.data.place)}</b>, ${o.data.n} pages<br>${mets[o.data.value[0]][1]}: ${o.data.txt}`},grid:{...base.grid,top:28},
+  xAxis:ax({type:'category',data:mets.map(m=>m[1]),position:'top',splitArea:{show:false},axisLine:{show:false}}),
+  yAxis:ax({type:'category',inverse:true,data:S6.map(s=>placeName(s)+'  ('+s.pages+')'),axisLine:{show:false},axisLabel:{color:ink}}),
+  visualMap:{show:false,type:'piecewise',dimension:2,pieces:[{value:-1,color:line},{value:0,color:G},{value:1,color:Y},{value:2,color:R}]},
+  series:[{type:'heatmap',itemStyle:{borderColor:surf,borderWidth:3,borderRadius:6},label:{show:true,color:'#15202c',fontWeight:600,formatter:o=>o.data.txt},
+   data:S6.flatMap((s,y)=>mets.map(([k],x)=>({value:[x,y,tone6(k,s[cdev][k])],txt:fmt6(k,s[cdev][k]),place:placeName(s),n:s.pages})))}]});
+ // 7 top issues
+ const t7=D.fixes.filter(f=>f.device==cdev).sort((a,b)=>b.pages-a.pages).slice(0,10).reverse();
+ const el7=document.getElementById('ch-top');if(el7)el7.style.height=Math.max(220,50+t7.length*32)+'px';
+ const c7=mk('ch-top',{tooltip:{...base.tooltip,trigger:'axis',axisPointer:{type:'shadow'},formatter:o=>`<b>${esc(o[0].data.title)}</b><br>${o[0].value} pages${o[0].data.ms?`, about ${msS(o[0].data.ms)} saved in total`:''}`},
+  xAxis:ax({type:'value',minInterval:1}),yAxis:ax({type:'category',data:t7.map(f=>f.title.length>46?f.title.slice(0,44)+'…':f.title),splitLine:{show:false},axisLabel:{color:ink}}),
+  series:[{type:'bar',barWidth:16,color:DC[cdev],itemStyle:{borderRadius:[0,4,4,0]},label:{show:true,position:'right',color:ink},
+   data:t7.map(f=>({value:f.pages,title:f.title,ms:f.savings_ms_total,k:f.audit_id+'|'+f.device}))}]});
+ c7?.on('click',o=>{IN.tab='fixes';IN.dev=cdev;IN.open.add(o.data.k);drawIns()})}
+addEventListener('resize',()=>charts.forEach(c=>c.resize()));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(route.v=='insights'&&IN.tab=='charts')drawCharts()});
 
 /* ---------- HISTORY view ---------- */
 let HI={pick:[]};
