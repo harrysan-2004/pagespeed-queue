@@ -93,7 +93,8 @@ def save_config(c):
 
 
 cfg = load_config()
-settings = {"key": a.key.strip() or cfg.get("key", ""), "workers": int(cfg.get("workers", a.workers))}
+settings = {"key": a.key.strip() or cfg.get("key", ""), "workers": int(cfg.get("workers", a.workers)),
+            "keep_shots": bool(cfg.get("keep_shots", True))}
 
 
 def now_iso(t=None):
@@ -141,7 +142,8 @@ with dbl:
     """)
     for sql in ("ALTER TABLE schedules ADD COLUMN rule TEXT", "ALTER TABLE schedules ADD COLUMN name TEXT",
                 "ALTER TABLE audits ADD COLUMN schedule INTEGER", "ALTER TABLE sites ADD COLUMN company INTEGER",
-                "ALTER TABLE issues ADD COLUMN savings_ms REAL", "ALTER TABLE issues ADD COLUMN savings_bytes INTEGER"):
+                "ALTER TABLE issues ADD COLUMN savings_ms REAL", "ALTER TABLE issues ADD COLUMN savings_bytes INTEGER",
+                "ALTER TABLE results ADD COLUMN noshot INTEGER"):
         try:
             db.execute(sql)
         except sqlite3.OperationalError:  # column already there
@@ -723,6 +725,8 @@ def finish_locked():
     x("UPDATE audits SET status=?, finished=? WHERE id=?", (status, now_iso(), aid))
     write_csvs(aid)
     eng.update(audit=None, host="", tasks=deque(), stopping=False, pages={}, folder=None)
+    if not settings["keep_shots"]:
+        threading.Thread(target=strip_saved_shots, daemon=True).start()
     bump()
 
 
@@ -776,11 +780,12 @@ def run_task(aid, t, folder):
     if not dup:
         name = f"{slug(t['url'])}_{abs(hash(t['url'])) % 10**6:06d}_{t['dev']}_{t['run']}.json.gz"
         with gzip.open(folder / "reports" / name, "wt", encoding="utf-8", compresslevel=5) as f:
-            json.dump(lr, f)
+            json.dump(lr if settings["keep_shots"] else pi.strip_screenshots(lr), f)
         report = f"{folder.name}/reports/{name}"
-    x(f"INSERT INTO results(audit, url, device, run_no, at, fetch_time, cached, report, {', '.join(NUM)}) "
-      f"VALUES(?,?,?,?,?,?,?,?,{','.join('?' * len(NUM))})",
-      (aid, t["url"], t["dev"], t["run"], at, ft, int(dup), report, *[row.get(k) for k in NUM]))
+    x(f"INSERT INTO results(audit, url, device, run_no, at, fetch_time, cached, report, noshot, {', '.join(NUM)}) "
+      f"VALUES(?,?,?,?,?,?,?,?,?,{','.join('?' * len(NUM))})",
+      (aid, t["url"], t["dev"], t["run"], at, ft, int(dup), report,
+       None if settings["keep_shots"] or not report else 1, *[row.get(k) for k in NUM]))
     if not dup:
         xmany("INSERT INTO issues(audit, url, device, run_no, audit_id, title, category, grp, savings, affects, score, "
               "savings_ms, savings_bytes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -837,6 +842,48 @@ def backfill():
     if done:
         print(f"Insights: read {done} saved reports")
         bump()
+
+
+shot_lock = threading.Lock()
+
+
+def strip_saved_shots():
+    """When "Save page screenshots" is off: remove the pictures from reports already saved (finished audits only)."""
+    if settings["keep_shots"] or not shot_lock.acquire(blocking=False):
+        return
+    try:
+        done = 0
+        for r in q("SELECT DISTINCT report FROM results WHERE report IS NOT NULL AND noshot IS NULL AND audit IS NOT ?",
+                   (eng["audit"],)):
+            path = ROOT / r["report"]
+            try:
+                with gzip.open(path, "rt", encoding="utf-8") as f:
+                    lr = json.load(f)
+                if pi.has_screenshots(lr):
+                    tmp = path.with_name(path.name + ".tmp")
+                    with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=5) as f:
+                        json.dump(pi.strip_screenshots(lr), f)
+                    os.replace(tmp, path)  # all-or-nothing: a reader never sees half a file
+                    done += 1
+            except FileNotFoundError:
+                pass
+            except Exception as e:
+                print(f"couldn't remove screenshots from {r['report']}: {e}")
+                continue
+            x("UPDATE results SET noshot=1 WHERE report=?", (r["report"],))
+            if settings["keep_shots"]:
+                break  # switched back on part-way: stop deleting
+        _shots.clear()
+        if done:
+            print(f"Screenshots: removed from {done} saved reports")
+            bump()
+    finally:
+        shot_lock.release()
+
+
+def after_start():
+    backfill()
+    strip_saved_shots()
 
 
 def worker(idx):
@@ -938,7 +985,8 @@ def page_rows(aid):
         for d, e in devs.items():
             res[u][d] = {"n": len(e["runs"]), "cached": e["cached"], "errors": e["errors"][-1:], "last": e["last"],
                          "med": {k: med(r[k] for r in e["runs"]) for k in NUM} if e["runs"] else {},
-                         "reports": [r["report"] for r in e["runs"] if r["report"]]}
+                         "reports": [r["report"] for r in e["runs"] if r["report"]],
+                         "shots": any(r["report"] and not r["noshot"] for r in e["runs"])}
     return res
 
 
@@ -1048,7 +1096,7 @@ def insights(aid):
                           "device": dev, **{k: pi.roundv(k, e["med"].get(k)) for k in NUM},
                           "weight_kib": kib("total"), "image_kib": kib("image"), "script_kib": kib("script"),
                           "requests": w["total"][1] if "total" in w else None,
-                          "image_problems": probs.get((p["url"], dev), 0), "has_shot": bool(e["reports"])})
+                          "image_problems": probs.get((p["url"], dev), 0), "has_shot": bool(e.get("shots"))})
     by_dev = lambda dev: [p for p in pages if p["device"] == dev]
     has = lambda im, tags: bool(set(im["tags"]) & tags)
     cards = {"pages": len(done), "devices": {}, "images": len(images),
@@ -1097,7 +1145,7 @@ _shots = OrderedDict()
 def screenshot(aid, url, dev, full=False):
     """(image bytes, media type) of a page's rendered screenshot from its saved report, or None."""
     r = q("SELECT report FROM results WHERE audit=? AND url=? AND device=? AND report IS NOT NULL AND error IS NULL "
-          "ORDER BY run_no LIMIT 1", (aid, url, dev), one=True)
+          "AND noshot IS NULL ORDER BY run_no LIMIT 1", (aid, url, dev), one=True)
     if not r:
         return None
     key = (r["report"], bool(full))
@@ -1530,6 +1578,7 @@ def state():
         queued = [audit_meta(r) for r in q("SELECT * FROM audits WHERE status='queued' ORDER BY id")]
         nxt = q("SELECT host, next_run FROM schedules WHERE enabled=1 ORDER BY next_run LIMIT 1", one=True)
         return {"now": now_iso(), "version": ver["n"], "has_key": bool(settings["key"]), "workers": settings["workers"],
+                "keep_shots": settings["keep_shots"],
                 "paused": eng["paused"], "throttle": throttle["msg"] if throttle["until"] > time.time() else "",
                 "throttle_until": now_iso(throttle["until"]) if throttle["until"] > time.time() else None,
                 "discovery": discovery, "current": cur, "queued": queued, "next_schedule": nxt}
@@ -1654,6 +1703,12 @@ class Handler(BaseHTTPRequestHandler):
                 save_config(cfg)
             if p == "/api/key":
                 return self.j({"has_key": bool(settings["key"])})
+            if p == "/api/screenshots":
+                settings["keep_shots"] = cfg["keep_shots"] = bool(d.get("keep"))
+                save_config(cfg)
+                if not settings["keep_shots"]:
+                    threading.Thread(target=strip_saved_shots, daemon=True).start()
+                return self.j({"keep_shots": settings["keep_shots"]})
             if p == "/api/workers":
                 settings["workers"] = max(1, min(8, int(d["workers"])))
                 cfg["workers"] = settings["workers"]
@@ -1775,7 +1830,7 @@ def main():
         threading.Thread(target=worker, args=(i,), daemon=True).start()
     threading.Thread(target=scheduler, daemon=True).start()
     threading.Thread(target=discovery_worker, daemon=True).start()
-    threading.Thread(target=backfill, daemon=True).start()
+    threading.Thread(target=after_start, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     srv.daemon_threads = True
     url = f"http://127.0.0.1:{a.port}"

@@ -435,6 +435,8 @@ input[type=radio]{accent-color:var(--accent);margin:0}
   <p class="faint" style="margin:-6px 0 0;font-size:14px">Without a key Google allows only a few audits. Keys are free: <a href="https://developers.google.com/speed/docs/insights/v5/get-started#APIKey" target="_blank" rel="noopener">get one here</a>.</p>
   <label class="f">Requests at once: <b id="sWorkersOut"></b><input id="sWorkers" type="range" min="1" max="8" step="1" oninput="$('#sWorkersOut').textContent=this.value"></label>
   <p class="faint" style="margin:-6px 0 0;font-size:14px">The audits run on Google's computers, so this barely uses yours. Lower it if Google starts rate-limiting.</p>
+  <label class="check"><input id="sShots" type="checkbox"> Save page screenshots</label>
+  <p class="faint" style="margin:-6px 0 0;font-size:14px">Used by Insights (Screenshots, See on page) and the full report. They're about 90% of the space audits take. Turning this off also deletes the screenshots already saved, for good.</p>
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px"><button class="btn" type="button" onclick="$('#settings').close()">Cancel</button><button class="btn primary">Save settings</button></div>
  </form>
 </dialog>
@@ -516,9 +518,14 @@ async function render(fresh){if(S)topbar();const V={audit:vAudit,insights:vInsig
  try{await V(fresh)}catch(e){console.error(e)}}
 
 /* ---------- settings ---------- */
-function openSettings(){$('#sKey').value='';$('#sWorkers').value=S?.workers||4;$('#sWorkersOut').textContent=$('#sWorkers').value;$('#settings').showModal()}
+function openSettings(){$('#sKey').value='';$('#sShots').checked=S?.keep_shots!==false;$('#sWorkers').value=S?.workers||4;$('#sWorkersOut').textContent=$('#sWorkers').value;$('#settings').showModal()}
 async function saveSettings(e){e.preventDefault();const k=$('#sKey').value.trim();
- if(k)await post('/api/key',{key:k});await post('/api/workers',{workers:+$('#sWorkers').value});$('#settings').close();lastVer=-1}
+ if(k)await post('/api/key',{key:k});await post('/api/workers',{workers:+$('#sWorkers').value});
+ const keep=$('#sShots').checked;
+ if(keep!=(S?.keep_shots!==false)){
+  if(!keep&&!confirm('Delete every saved page screenshot and stop saving new ones?\n\nScores, issues, image checks and charts are kept. This can\'t be undone.')){$('#sShots').checked=true;return}
+  await post('/api/screenshots',{keep});IN.data=null}
+ $('#settings').close();lastVer=-1}
 
 /* ---------- AUDIT view ---------- */
 let AU={id:null,data:null,fetchedVer:-1,filter:{q:'',section:'',state:'',sort:'path',dir:1},open:new Set(),gopen:new Set(),details:{},metric:'performance',dev:'mobile',view:'grouped'};
@@ -827,6 +834,7 @@ const imgName=u=>{try{const x=new URL(u),inner=x.searchParams.get('url');
 const tagTone=t=>t=='broken'?'bad':IMG_RENDER.includes(t)||t.startsWith('lcp')?'warn':'info';
 const tagChip=t=>`<span class="tg ${tagTone(t)}"><i aria-hidden="true">${tagTone(t)=='bad'?'▲':tagTone(t)=='warn'?'■':'●'}</i>${esc(IN.data.tags[t]||t)}</span>`;
 const catName={performance:'Performance',accessibility:'Accessibility','best-practices':'Best practices',seo:'SEO'};
+const hasShot=(url,dev)=>IN.data.pages.some(p=>p.url==url&&p.device==dev&&p.has_shot);
 const shotUrl=(url,dev,full)=>`/api/shot?audit=${IN.id}&url=${encodeURIComponent(url)}&device=${dev}${full?'&full=1':''}`;
 
 async function vInsights(fresh){
@@ -844,6 +852,7 @@ async function vInsights(fresh){
 function drawIns(){
  charts.forEach(c=>c.dispose());charts=[]; // free charts from the tab being replaced
  const D=IN.data,A=D.audit,C=D.cards,sy=scrollY;
+ if(IN.tab=='shots'&&!D.pages.some(p=>p.has_shot))IN.tab='fixes';
  const opts=IN.list.map(a=>`<option value="${a.id}" ${a.id==A.id?'selected':''}>${esc(a.host)}, ${esc(fmtT(a.started||a.created))} (audit ${a.id})</option>`).join('');
  const dv=d=>C.devices[d], cwv=v=>v==null?'<span class="faint">No data</span>':v?'<span class="ok">Passed</span>':'<span class="bad">Failed</span>';
  const card=(label,body,note,go_,tone='')=>`<button class="icard ${tone}" ${go_?`onclick="${go_}"`:'disabled'}><span class="il">${label}</span><span class="ib">${body}</span><span class="in">${note}</span></button>`;
@@ -860,7 +869,7 @@ function drawIns(){
   ${card('Main image (LCP) problems',`<b class="big">${C.lcp_image_issues}</b>`,'Lazy-loaded, found late or not prioritised',"insImg('lcp')",C.lcp_image_issues?'warn':'okc')}
   ${card('Fix once, fix a section',`<b class="big">${C.fix_once}</b>`,`of ${plural(C.issues,'issue')} are shared by a whole section`,"IN.once=true;insTab('fixes')")}
  </div>
- <div class="itabs">${[['fixes','Fixes'],['images','Images'],['shots','Screenshots'],['charts','Charts']].map(([v,l])=>`<button aria-pressed="${IN.tab==v}" onclick="insTab('${v}')">${l}</button>`).join('')}
+ <div class="itabs">${[['fixes','Fixes'],['images','Images'],...(D.pages.some(p=>p.has_shot)?[['shots','Screenshots']]:[]),['charts','Charts']].map(([v,l])=>`<button aria-pressed="${IN.tab==v}" onclick="insTab('${v}')">${l}</button>`).join('')}
   <span class="grow"></span><span class="faint" style="font-size:14px">Download</span>${['fixes','images','summary','insights'].map(n=>`<a class="btn small" href="/export/${A.id}/${n}.csv">${n=='summary'?'Pages':n=='insights'?'All issues':n[0].toUpperCase()+n.slice(1)} CSV</a>`).join('')}</div>
  <div id="itab"></div></div>`;
  $('#view').innerHTML=h;drawInsTab();scrollTo(0,sy)}
@@ -895,7 +904,7 @@ function drawFixes(){
    <td>${f.fix_once.length?f.fix_once.map(s=>`<span class="once">${esc(secName(s))}</span>`).join(' '):'<span class="faint">–</span>'}</td>
    <td class="r num">${msS(f.savings_ms_total)}</td><td class="r num">${f.savings_kib_total?kb(f.savings_kib_total):'–'}</td></tr>`;
   if(open){const by={};f.urls.forEach(u=>{const p=D.pages.find(x=>x.url==u);const s=p?.section||'Main pages';(by[s]=by[s]||[]).push(u)});
-   h+=`<tr class="sub"><td colspan="6"><div class="fpages">${Object.entries(by).map(([s,us])=>`<div><b>${esc(secName(s))}</b> <span class="faint">${us.length}</span><ul>${us.map(u=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(path_(u))}</a> <button class="link" data-u="${esc(u)}" data-d="${f.device}" onclick="event.stopPropagation();openShot(this.dataset.u,this.dataset.d)">Screenshot</button></li>`).join('')}</ul></div>`).join('')}</div></td></tr>`}});
+   h+=`<tr class="sub"><td colspan="6"><div class="fpages">${Object.entries(by).map(([s,us])=>`<div><b>${esc(secName(s))}</b> <span class="faint">${us.length}</span><ul>${us.map(u=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(path_(u))}</a> ${hasShot(u,f.device)?`<button class="link" data-u="${esc(u)}" data-d="${f.device}" onclick="event.stopPropagation();openShot(this.dataset.u,this.dataset.d)">Screenshot</button>`:''}</li>`).join('')}</ul></div>`).join('')}</div></td></tr>`}});
  $('#itab').innerHTML=h+`</tbody></table></div></section>`}
 const path_=u=>{try{const x=new URL(u);return x.pathname+x.search}catch{return u}};
 function insToggle(k){IN.open.has(k)?IN.open.delete(k):IN.open.add(k);drawFixes()}
@@ -920,7 +929,7 @@ function drawImages(){
    <td class="r num">${i.bytes?kb(i.bytes/1024):'–'}</td><td class="r num">${i.wasted?kb(i.wasted/1024):'–'}</td>
    <td><div class="tgs">${i.tags.map(tagChip).join('')}</div></td>
    <td><span class="num">${plural(i.pages.length,'page')}</span><div class="sec">${esc(path_(i.pages[0]))}${i.pages.length>1?', …':''}</div></td>
-   <td>${i.shot?`<button class="btn small" onclick="openShot(IN.data.images[${n}].shot.url,IN.data.images[${n}].shot.device,${n})">See on page</button>`:''}</td></tr>`});
+   <td>${i.shot&&hasShot(i.shot.url,i.shot.device)?`<button class="btn small" onclick="openShot(IN.data.images[${n}].shot.url,IN.data.images[${n}].shot.device,${n})">See on page</button>`:''}</td></tr>`});
  h+=`</tbody></table></div></section>`;
  if(rows.length>IN.ilimit)h+=`<p style="text-align:center"><button class="btn" onclick="IN.ilimit+=100;drawImages()">Show ${Math.min(100,rows.length-IN.ilimit)} more</button></p>`;
  $('#itab').innerHTML=h}

@@ -21,6 +21,8 @@ Needs Python 3.9+ and nothing else.
 
 Get a free key from Google (PageSpeed Insights API) and paste it in the dashboard, or set `PSI_KEY`. It's saved in `psi_reports/config.json`, which, like all audit data, stays out of git (see `.gitignore`).
 
+Screenshots of each page are about 90% of the space saved audits take. To save space, turn off **Save page screenshots** in Settings. Turning it off also deletes the ones already saved. Scores, issues, image checks and charts don't need them.
+
 ## Tests
 
 ```bash

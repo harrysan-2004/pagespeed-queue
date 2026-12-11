@@ -131,5 +131,24 @@ class Csv(unittest.TestCase):
         self.assertIsNone(pi.roundv("lcp_ms", None))
 
 
+
+class ScreenshotTests(unittest.TestCase):
+    def test_strip_screenshots(self):
+        lr = {"fullPageScreenshot": {"screenshot": {"data": "data:image/webp;base64,AAAA"}, "nodes": {}},
+              "audits": {"final-screenshot": {"id": "final-screenshot", "details": {"data": "data:image/jpeg;base64,BB"}},
+                         "screenshot-thumbnails": {"id": "screenshot-thumbnails", "details": {"items": [{"data": "x"}]}},
+                         "image-delivery-insight": {"details": {"items": [{"url": "a.png", "wastedBytes": 5}]}}},
+              "categories": {"performance": {"score": 0.9}}}
+        out = pi.strip_screenshots(lr)
+        self.assertNotIn("fullPageScreenshot", out)
+        self.assertNotIn("details", out["audits"]["final-screenshot"])
+        self.assertNotIn("details", out["audits"]["screenshot-thumbnails"])
+        self.assertEqual(out["audits"]["image-delivery-insight"], lr["audits"]["image-delivery-insight"])
+        self.assertEqual(out["categories"], lr["categories"])
+        self.assertIn("fullPageScreenshot", lr)  # the original is left alone
+        self.assertIn("details", lr["audits"]["final-screenshot"])
+        self.assertFalse(pi.has_screenshots(out))
+        self.assertTrue(pi.has_screenshots(lr))
+
 if __name__ == "__main__":
     unittest.main()

@@ -237,3 +237,21 @@ def roundv(key, v):
     if key in SCORES or key.endswith("_ms") or key in ("fcp", "lcp", "tbt", "si"):
         return int(round(float(v)))
     return round(float(v), 2)
+
+
+SHOT_AUDITS = ("final-screenshot", "screenshot-thumbnails")
+
+
+def strip_screenshots(lr):
+    """A copy of a Lighthouse result without its page pictures (about 90% of a saved report's size).
+    Scores, metrics, issues and the image checks don't use them."""
+    out = {k: v for k, v in lr.items() if k != "fullPageScreenshot"}
+    out["audits"] = dict(lr.get("audits") or {})
+    for k in SHOT_AUDITS:
+        if k in out["audits"]:
+            out["audits"][k] = {a: v for a, v in out["audits"][k].items() if a != "details"}
+    return out
+
+
+def has_screenshots(lr):
+    return "fullPageScreenshot" in lr or any("details" in ((lr.get("audits") or {}).get(k) or {}) for k in SHOT_AUDITS)
